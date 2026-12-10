@@ -75,13 +75,13 @@ async function uniqueCode(c, entity, field, prefix, wanted) {
 app.post('/api/sync', ah(async (req, res) => {
   const { upserts = [], deletes = [], audit = [] } = req.body || {};
   const u = req.user;
-  if (!Array.isArray(upserts) || !Array.isArray(deletes) || !Array.isArray(audit)) throw fail(400, 'Requête invalide.');
+  if (!Array.isArray(upserts) || !Array.isArray(deletes) || !Array.isArray(audit)) throw fail(400, 'Données envoyées illisibles. Rechargez la page puis recommencez.');
 
   const saved = await tx(async c => {
     const out = [];
     for (const item of upserts) {
       const e = item && item.e, r = item && item.r;
-      if (!ENTITIES.includes(e) || !r || typeof r !== 'object' || typeof r.id !== 'string' || !r.id) throw fail(400, 'Requête invalide.');
+      if (!ENTITIES.includes(e) || !r || typeof r !== 'object' || typeof r.id !== 'string' || !r.id) throw fail(400, `Enregistrement refusé : type « ${String(e)} » inconnu ou identifiant manquant. Rechargez la page.`);
       const ex = await c.query('select data from records where entity = $1 and id = $2 for update', [e, r.id]);
       const before = ex.rows[0] ? ex.rows[0].data : null;
       const err = check(u.role, e, before, r);
@@ -106,7 +106,7 @@ app.post('/api/sync', ah(async (req, res) => {
       out.push({ e, r: next });
     }
     for (const d of deletes) {
-      if (!d || !ENTITIES.includes(d.e) || typeof d.id !== 'string') throw fail(400, 'Requête invalide.');
+      if (!d || !ENTITIES.includes(d.e) || typeof d.id !== 'string') throw fail(400, 'Suppression refusée : élément inconnu. Rechargez la page.');
       const err = check(u.role, d.e, null, 'delete');
       if (err) throw fail(403, err);
       await c.query('delete from records where entity = $1 and id = $2', [d.e, d.id]);
@@ -184,7 +184,7 @@ app.use((err, req, res, next) => {
   if (err.status) return res.status(err.status).json({ error: err.message });
   if (err.code === '23505') return res.status(409).json({ error: 'Conflit d’enregistrement, réessayez.' });
   console.error(err);
-  res.status(500).json({ error: 'Erreur serveur.' });
+  res.status(500).json({ error: 'L’enregistrement a échoué sur le serveur ; vos modifications n’ont pas été conservées. Réessayez.' });
 });
 
 /* ---------- démarrage ---------- */

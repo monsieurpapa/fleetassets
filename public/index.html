@@ -7,37 +7,38 @@
 <meta name="claude:search" content="Prototype d’application de gestion de flotte et d’actifs pour une organisation humanitaire. On y gère véhicules, demandes de mouvement avec check-in et check-out, carnet de bord, carburant, maintenance, incidents, registre d’actifs avec étiquettes QR et inventaire physique. Logiciel métier en français avec barre latérale, fil d’Ariane, alertes et notifications.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE work tool for a logistics team: calm, exact, fast to scan
    IDEA a dispatcher's board: each vehicle a bay with a status lamp, each asset a tagged card with a logbook
    PICTURE the dispatch board on the home screen: fleet status strip + one bay per vehicle
-   COLOUR aluminium ground, black rail, white panels, orange #ff4f00 pointer; green/blue/amber/red lamps
-   TYPE Geist 600 titles + Geist text
+   COLOUR aluminium ground, road-sign green rail, white panels, orange #ff4f00 kept for counts and alerts; green/blue/amber/red lamps
+   TYPE Barlow (road-sign lettering) 600 titles + Barlow text; licence plates drawn as plates
    LAYOUT rail + sticky top bar with breadcrumbs; content to 1240px; phone: rail becomes a drawer, tables stack */
-:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#121315);--panel:light-dark(#ffffff,#1c1e21);--soft:light-dark(#f3f4f5,#25282c);--ink:light-dark(#111214,#ecedef);--mut:light-dark(#5a5f68,#9ba1a9);--line:light-dark(#d5d7db,#30333a);--acc:#ff4f00;--acc-t:light-dark(#c23a00,#ff8148);--ok:light-dark(#157a3a,#4cc47a);--info:light-dark(#1d5bbf,#7fa9ff);--warn:light-dark(#9a5c00,#f2b544);--bad:light-dark(#c02a1e,#ff6d60);--rail:#101113}
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#121315);--panel:light-dark(#ffffff,#1c1e21);--soft:light-dark(#f3f4f5,#25282c);--ink:light-dark(#000,#ecedef);--mut:light-dark(#5a5f68,#9ba1a9);--line:light-dark(#d5d7db,#30333a);--acc:#ff4f00;--acc-t:light-dark(#c23a00,#ff8148);--ok:light-dark(#157a3a,#4cc47a);--info:light-dark(#1d5bbf,#7fa9ff);--warn:light-dark(#9a5c00,#f2b544);--bad:light-dark(#c02a1e,#ff6d60);--rail:#0f3b33}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
+.rail :focus-visible,.toast :focus-visible,.login :focus-visible{outline-color:#fff}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 
 .app{display:grid;grid-template-columns:252px minmax(0,1fr);min-height:100%}
-.rail{background:var(--rail);color:#d6d8dc;position:sticky;top:0;height:100vh;height:100dvh;overflow:auto;padding:18px 12px;display:flex;flex-direction:column;gap:18px}
+.rail{background:var(--rail);color:#e3ece9;position:sticky;top:0;height:100vh;height:100dvh;overflow:auto;padding:18px 12px;display:flex;flex-direction:column;gap:18px}
 .brand{display:flex;gap:12px;align-items:center;padding:4px 8px}
 .brand svg{flex:none}
 .brand b{display:block;color:#fff;font-size:17px;font-weight:600;letter-spacing:-.01em}
-.brand span{font-size:13px;color:#9a9ea6}
-.nav h3{font-size:13px;font-weight:500;color:#8a8e96;margin:14px 12px 6px}
-.nav button{display:flex;gap:12px;align-items:center;width:100%;min-height:42px;padding:8px 12px;border:0;background:none;border-radius:8px;cursor:pointer;color:#cfd2d7;text-align:left;font-size:15px}
-.nav button:hover{background:#1d1f23;color:#fff}
-.nav button[aria-current=page]{background:#24272c;color:#fff}
-.nav button[aria-current=page] svg{color:var(--acc)}
-.nav .bdg{margin-left:auto;min-width:22px;height:22px;padding:0 7px;border-radius:99px;background:var(--acc);color:#111;font-size:12.5px;font-weight:600;display:grid;place-items:center}
-.rail .foot{margin-top:auto;font-size:13px;color:#8a8e96;padding:0 12px}
+.brand span{font-size:13px;color:#a9c2bb}
+.nav h3{font-size:13px;font-weight:500;color:#a9c2bb;margin:14px 12px 6px}
+.nav button{display:flex;gap:12px;align-items:center;width:100%;min-height:42px;padding:8px 12px;border:0;background:none;border-radius:8px;cursor:pointer;color:#dce7e3;text-align:left;font-size:15px}
+.nav button:hover{background:#164a40;color:#fff}
+.nav button[aria-current=page]{background:#1d5a4e;color:#fff}
+.nav button[aria-current=page] svg{color:#fff}
+.nav .bdg{margin-left:auto;min-width:22px;height:22px;padding:0 7px;border-radius:99px;background:var(--acc);color:#000;font-size:13px;font-weight:600;display:grid;place-items:center}
+.rail .foot{margin-top:auto;font-size:13px;color:#a9c2bb;padding:0 12px}
 .scrim{display:none}
 
 .top{position:sticky;top:0;z-index:8;display:flex;align-items:center;gap:12px;padding:10px max(3vw,16px);background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
@@ -53,7 +54,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .tr{display:flex;align-items:center;gap:10px;position:relative}
 .ib{width:44px;height:44px;display:inline-grid;place-items:center;border-radius:8px;border:1px solid transparent;background:none;cursor:pointer;color:var(--ink);position:relative;flex:none}
 .ib:hover{background:var(--soft);border-color:var(--line)}
-.bell .dot{position:absolute;top:6px;right:6px;min-width:18px;height:18px;border-radius:99px;background:var(--acc);color:#111;font-size:11.5px;font-weight:700;display:grid;place-items:center;padding:0 5px}
+.bell .dot{position:absolute;top:6px;right:6px;min-width:18px;height:18px;border-radius:99px;background:var(--acc);color:#000;font-size:13px;font-weight:700;display:grid;place-items:center;padding:0 5px}
 .bell .dot:empty{display:none}
 .me{display:flex;align-items:center;gap:8px;font-size:14px}
 .av{width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:600;font-size:13px}
@@ -64,16 +65,16 @@ button,input,select,textarea{font:inherit;color:inherit}
 h1{font-size:clamp(28px,3.1vw,38px);line-height:1.08;letter-spacing:-.02em;margin:0;font-weight:600;text-wrap:balance}
 h2{font-size:17px;font-weight:600;margin:0 0 12px;letter-spacing:-.01em}
 .head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 20px;margin-bottom:20px}
-.sub{color:var(--mut);margin:6px 0 0;font-size:15px}
+.sub{color:var(--mut);margin:6px 0 0;font-size:15px;max-width:68ch}
 .acts{display:flex;flex-wrap:wrap;gap:8px}
 .btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-weight:500;font-size:15px;display:inline-flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap}
 .btn:hover{border-color:var(--mut)}
 .btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.btn.pri:hover{background:color-mix(in srgb,var(--ink) 85%,var(--acc))}
+.btn.pri:hover{background:color-mix(in srgb,var(--ink) 80%,var(--bg))}
 .btn.dng{color:var(--bad)}
 .btn.dngf{background:var(--bad);border-color:var(--bad);color:#fff}
 .btn.ghost{border-color:transparent;background:none;padding:0 8px;color:var(--mut)}
-.lnk{border:0;background:none;padding:0;color:var(--acc-t);font-weight:500;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.lnk{border:0;background:none;padding:0;color:var(--ink);font-weight:500;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
 .panel.flush{padding:0;overflow:hidden}
 .mut{color:var(--mut)}
@@ -81,7 +82,7 @@ h2{font-size:17px;font-weight:600;margin:0 0 12px;letter-spacing:-.01em}
 .ok{color:var(--ok)}.info{color:var(--info)}.warn{color:var(--warn)}.bad{color:var(--bad)}.mu{color:var(--mut)}
 .st{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;padding:3px 10px;border-radius:99px;white-space:nowrap;background:color-mix(in srgb,currentColor 12%,transparent)}
 .st::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
-.lamp{width:10px;height:10px;border-radius:50%;background:currentColor;flex:none;box-shadow:0 0 0 3px color-mix(in srgb,currentColor 20%,transparent)}
+.lamp{width:10px;height:10px;border-radius:50%;background:currentColor;flex:none}
 
 .tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px;border-bottom:1px solid var(--line)}
 .srch{position:relative;flex:1 1 240px}
@@ -116,14 +117,15 @@ textarea{min-height:88px;resize:vertical}
 .bays{display:grid;grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:10px}
 .bay{display:grid;gap:2px;text-align:left;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--soft);cursor:pointer;position:relative}
 .bay:hover{border-color:var(--mut)}
-.bay b{font-size:17px;letter-spacing:.01em;font-variant-numeric:tabular-nums}
-.bay .lamp{position:absolute;top:16px;right:14px}
+.bay b{font-size:15px;font-variant-numeric:tabular-nums;margin-bottom:4px}
+.bay .plate{letter-spacing:.05em}
+.bay .lamp{position:absolute;bottom:18px;right:14px}
 .bay .bs{font-size:13px;font-weight:600;margin-top:6px}
-.bay span{font-size:14px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(10.5em,1fr));gap:10px;margin:14px 0}
-.kpi{display:grid;gap:2px;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.bay>span{font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(10.5em,1fr));gap:10px 24px;margin:18px 0}
+.kpi{display:grid;gap:2px;text-align:left;background:none;border:0;padding:4px 0}
 button.kpi{cursor:pointer}
-button.kpi:hover{border-color:var(--mut)}
+button.kpi:hover span{color:var(--ink);text-decoration:underline}
 .kpi b{font-size:clamp(26px,2.6vw,32px);font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}
 .kpi span{color:var(--mut);font-size:14px}
 .kpi em{font-style:normal;color:var(--bad);font-size:13px;font-weight:600}
@@ -137,7 +139,7 @@ button.kpi:hover{border-color:var(--mut)}
 .row .r{font-size:14px;white-space:nowrap;color:var(--mut)}
 .row svg{color:var(--mut);flex:none}
 .bars{display:grid;gap:10px;margin-top:8px}
-.bar-r{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4.5em;gap:12px;align-items:center;font-size:14px}
+.bar-r{display:grid;grid-template-columns:9em minmax(0,1fr) 4.5em;gap:12px;align-items:center;font-size:14px}
 .trk{position:relative;height:12px;background:var(--soft);border-radius:99px}
 .trk i{position:absolute;inset:0 auto 0 0;border-radius:99px;background:var(--ink)}
 .trk i.bad{background:var(--bad)}
@@ -160,15 +162,17 @@ button.kpi:hover{border-color:var(--mut)}
 .steps li.done{color:var(--ink)}
 .steps li.done span{background:var(--ok);color:#fff}
 .steps li.cur{color:var(--ink);border-color:var(--ink);font-weight:600}
-.steps li.cur span{background:var(--acc);color:#111}
+.steps li.cur span{background:var(--ink);color:var(--bg)}
 .banner{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:10px;margin-bottom:14px;background:color-mix(in srgb,currentColor 10%,var(--panel));border:1px solid color-mix(in srgb,currentColor 35%,transparent)}
 .banner div{display:grid;color:var(--ink)}
 .banner span{font-size:15px}
 .qrbox{display:grid;justify-items:center;gap:8px}
 .qr{background:#fff;padding:12px;border-radius:8px;line-height:0;min-height:164px;min-width:164px;display:grid;place-items:center}
 .qr img,.qr canvas{width:140px;height:140px}
-.qrf{color:#111;font-weight:700;font-size:18px;line-height:1.2}
+.qrf{color:#000;font-weight:700;font-size:18px;line-height:1.2}
 .tag{font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.lnk.plate{text-decoration:none}
+.plate{display:inline-block;padding:0 7px;border:1.5px solid currentColor;border-radius:4px;font-weight:600;letter-spacing:.07em;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.45}
 .vlist{display:grid;gap:8px}
 .vlist .btn{justify-content:flex-start;width:100%}
 .tl{list-style:none;margin:0;padding:0;display:grid;gap:0}
@@ -180,9 +184,10 @@ button.kpi:hover{border-color:var(--mut)}
 .tabs button{min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:500}
 .tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .sec{margin-top:14px}
+.tabs+.sec{margin-top:0}
 .sec .bh{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
 .sec .bh h2{margin:0}
-.note{font-size:13.5px;color:var(--mut);margin:14px 0 0}
+.note{font-size:14px;color:var(--mut);margin:14px 0 0;max-width:68ch}
 
 .modal{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(8,9,10,.5);padding:16px;animation:fade .15s ease-out}
 .modal[hidden]{display:none}
@@ -191,7 +196,7 @@ button.kpi:hover{border-color:var(--mut)}
 .dlg header h2{margin:0;font-size:18px}
 .dlg form{display:flex;flex-direction:column;min-height:0}
 .dlg .bd{overflow:auto;padding:18px 20px}
-.dtext{margin:0 0 4px;font-size:15px}
+.dtext{margin:0 0 4px;font-size:15px;max-width:68ch}
 .fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
 .fld.full{grid-column:1/-1}
 .fld label{display:block;font-size:14px;font-weight:500;margin-bottom:6px}
@@ -221,12 +226,12 @@ button.me:hover{background:var(--soft)}
 .umenu .btn{width:100%;justify-content:flex-start;border-color:transparent}
 #dlg-err{margin-top:12px;font-size:14px}
 #toasts{position:fixed;right:16px;bottom:16px;z-index:40;display:grid;gap:8px;width:min(390px,calc(100% - 32px))}
-.toast{display:flex;gap:12px;align-items:flex-start;background:#16171a;color:#f1f2f4;border-radius:10px;padding:12px 8px 12px 14px;box-shadow:0 10px 28px rgba(0,0,0,.28);animation:tin .2s ease-out;border:1px solid #2a2c31}
+.toast{display:flex;gap:12px;align-items:flex-start;background:var(--rail);color:#f1f5f3;border-radius:10px;padding:12px 8px 12px 14px;box-shadow:0 10px 28px rgba(0,0,0,.28);animation:tin .2s ease-out;border:1px solid color-mix(in srgb,#fff 14%,var(--rail))}
 .toast.out{opacity:0;transform:translateY(6px);transition:all .18s}
 .toast .ti{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;margin-top:1px}
 .toast.ok .ti{background:#1f7a43}.toast.del .ti{background:#5a2a25}.toast.warn .ti{background:#7a5200}
-.toast .tb{flex:1;display:grid;font-size:14.5px}
-.toast .tb span{color:#b4b8bf;font-size:13.5px}
+.toast .tb{flex:1;display:grid;font-size:14px}
+.toast .tb span{color:#c3d6d0;font-size:14px}
 .toast .ta{border:0;background:none;color:#ff8a52;font-weight:600;cursor:pointer;padding:4px 8px;min-height:36px}
 .toast .tx{border:0;background:none;color:#9a9ea6;cursor:pointer;width:32px;height:32px;display:grid;place-items:center;border-radius:6px}
 @keyframes tin{from{opacity:0;transform:translateY(8px)}}
@@ -255,7 +260,8 @@ button.me:hover{background:var(--soft)}
 .stack td::before{content:attr(data-l);color:var(--mut);text-align:left;font-size:13px}
 .stack td.ra{width:auto;justify-content:flex-end}
 .crumbs ol{font-size:13px}
-.bar-r{grid-template-columns:6em minmax(0,1fr) 3.6em}
+.bar-r{grid-template-columns:8.4em minmax(0,1fr) 3.2em;gap:8px}
+.bar-r .plate{font-size:13px;letter-spacing:.03em;padding:0 5px}
 .tl li{grid-template-columns:minmax(0,1fr);gap:2px}
 .kv{grid-template-columns:minmax(0,1fr);gap:2px}
 .kv dd{margin-bottom:8px}
@@ -267,7 +273,7 @@ button.me:hover{background:var(--soft)}
   <aside class="rail" id="rail" aria-label="Menu">
     <div class="brand">
       <svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="9" fill="#ff4f00"/><path d="M9 26h20M12 26l3-11h8l3 11" fill="none" stroke="#111" stroke-width="2.6" stroke-linejoin="round"/><circle cx="19" cy="11" r="2.4" fill="#111"/></svg>
-      <div><b>Parc &amp; Actifs</b><span>RDC · prototype v1</span></div>
+      <div><b>Parc &amp; Actifs</b><span>Flotte et actifs, RDC</span></div>
     </div>
     <nav class="nav" id="nav" aria-label="Navigation principale"></nav>
     <p class="foot" id="foot"></p>
@@ -290,7 +296,7 @@ button.me:hover{background:var(--soft)}
 <div class="modal" id="modal" hidden></div>
 <div class="login" id="login" hidden>
   <form class="lcard" id="login-f" novalidate>
-    <div class="brand"><svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="9" fill="#ff4f00"/><path d="M9 26h20M12 26l3-11h8l3 11" fill="none" stroke="#111" stroke-width="2.6" stroke-linejoin="round"/><circle cx="19" cy="11" r="2.4" fill="#111"/></svg><div><b>Parc &amp; Actifs</b><span>Flotte et actifs · RDC</span></div></div>
+    <div class="brand"><svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="9" fill="#ff4f00"/><path d="M9 26h20M12 26l3-11h8l3 11" fill="none" stroke="#111" stroke-width="2.6" stroke-linejoin="round"/><circle cx="19" cy="11" r="2.4" fill="#111"/></svg><div><b>Parc &amp; Actifs</b><span>Flotte et actifs, RDC</span></div></div>
     <h1>Connexion</h1>
     <div class="fld"><label for="l-email">Adresse e-mail</label><input id="l-email" type="email" autocomplete="username" required></div>
     <div class="fld"><label for="l-pw">Mot de passe</label><input id="l-pw" type="password" autocomplete="current-password" required></div>
@@ -315,7 +321,7 @@ const parseD=s=>{if(!s)return null;if(/(Z|[+-]\d\d:\d\d)$/.test(String(s))){cons
 const daysTo=s=>{const d=parseD(s);if(!d)return null;const t=new Date();t.setHours(0,0,0,0);d.setHours(0,0,0,0);return Math.round((d-t)/864e5)};
 const MOIS=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
 const fD=s=>{const d=parseD(s);return d?`${d.getDate()} ${MOIS[d.getMonth()]} ${d.getFullYear()}`:'—'};
-const fDT=s=>{const d=parseD(s);return d?`${d.getDate()} ${MOIS[d.getMonth()]} · ${pad(d.getHours())}:${pad(d.getMinutes())}`:'—'};
+const fDT=s=>{const d=parseD(s);return d?`${d.getDate()} ${MOIS[d.getMonth()]} à ${pad(d.getHours())}:${pad(d.getMinutes())}`:'—'};
 const fN=(n,dec=0)=>n===''||n==null||isNaN(n)?'—':new Intl.NumberFormat('fr-FR',{maximumFractionDigits:dec,minimumFractionDigits:dec}).format(+n);
 const usd=n=>n===''||n==null||isNaN(n)?'—':`${fN(n,0)} $`;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -366,7 +372,7 @@ async function api(url,body,method){
  let r;try{r=await fetch(url,{method:method||(body?'POST':'GET'),headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'same-origin'})}catch(e){throw new Error('Serveur injoignable. Vérifiez la connexion.')}
  let j={};try{j=await r.json()}catch(e){}
  if(r.status===401&&url!=='/api/login'){const had=!!ME;ME=null;showLogin(had?(j.error||''):'');throw new Error(j.error||'Session expirée.')}
- if(!r.ok)throw new Error(j.error||`Erreur ${r.status}`);return j}
+ if(!r.ok)throw new Error(j.error||`Le serveur n’a pas pu traiter la demande (code ${r.status}). Réessayez dans un instant.`);return j}
 function nextCode(e,f,p){const n=S[e].reduce((m,r)=>{const x=parseInt(String(r[f]||'').replace(p,''),10);return isNaN(x)?m:Math.max(m,x)},0);return p+String(n+1).padStart(4,'0')}
 function persist(){
  const ups=[],dels=[];
@@ -403,12 +409,12 @@ const isLate=m=>m.statut==='En route'&&parseD(m.retour)<new Date();
 const conso=f=>{const prev=S.fuel.filter(x=>x.vehicule===f.vehicule&&+x.km<+f.km).sort((a,b)=>b.km-a.km)[0];if(!prev)return null;const d=f.km-prev.km;return d>0?f.litres/d*100:null};
 const anom=f=>{const c=conso(f),v=veh(f.vehicule);return !!(c&&v&&v.consoRef&&c>v.consoRef*1.2)};
 const needVerif=a=>['En service','En stock'].includes(a.statut)&&(!a.verifie||daysTo(a.verifie)< -365);
-const docDue=d=>d==null?'':d<0?`<span class="st bad">Expiré · ${-d} j</span>`:d<=30?`<span class="st warn">${d} j restants</span>`:`<span class="st ok">Valide</span>`;
+const docDue=d=>d==null?'':d<0?`<span class="st bad">Expiré depuis ${-d} j</span>`:d<=30?`<span class="st warn">${d} j restants</span>`:`<span class="st ok">Valide</span>`;
 
 /* ---------- entités ---------- */
 const E={
- vehicles:{n:'Véhicule',nw:'Nouveau véhicule',route:'vehicules',status:'statut',desc:'Registre du parc : documents, kilométrage et statut de chaque véhicule et moto.',
-  title:r=>r.immat,sub:r=>`${esc(r.marque)} ${esc(r.modele)} · ${esc(r.type)} · ${esc(nm('sites',r.site))}`,
+ vehicles:{n:'Véhicule',none:'Aucun véhicule enregistré',nw:'Nouveau véhicule',route:'vehicules',status:'statut',desc:'Registre du parc : documents, kilométrage et statut de chaque véhicule et moto.',
+  title:r=>r.immat,sub:r=>`${esc(r.marque)} ${esc(r.modele)}, ${esc(String(r.type).toLowerCase())}, basé à ${esc(nm('sites',r.site))}`,
   fields:[
    {k:'immat',l:'Immatriculation',t:'text',req:1},{k:'type',l:'Type',t:'select',o:['4x4 station wagon','Pick-up','Minibus','Camion','Moto'],req:1},
    {k:'marque',l:'Marque',t:'text',req:1},{k:'modele',l:'Modèle',t:'text',req:1},
@@ -418,55 +424,55 @@ const E={
    {k:'consoRef',l:'Consommation de référence',t:'number',unit:'L/100 km',min:0,step:'0.1'},{k:'intervalle',l:'Intervalle d’entretien',t:'number',unit:'km',min:0,def:5000},
    {k:'dernierService',l:'Km au dernier entretien',t:'number',unit:'km',min:0},{k:'assurance',l:'Assurance valable jusqu’au',t:'date',req:1},
    {k:'controle',l:'Contrôle technique jusqu’au',t:'date'},{k:'vignette',l:'Vignette jusqu’au',t:'date'}],
-  cols:[{l:'Immatriculation',v:r=>`<b class="tag">${esc(r.immat)}</b>`,s:r=>r.immat},{l:'Modèle',v:r=>esc(`${r.marque} ${r.modele}`)},{l:'Type',v:r=>esc(r.type)},{l:'Site',v:r=>esc(nm('sites',r.site))},{l:'Kilométrage',v:r=>`${fN(r.km)} km`,n:1,s:r=>+r.km},{l:'Statut',v:r=>pill(r.statut),s:r=>r.statut}],
+  cols:[{l:'Immatriculation',v:r=>`<b class="plate">${esc(r.immat)}</b>`,s:r=>r.immat},{l:'Modèle',v:r=>esc(`${r.marque} ${r.modele}`)},{l:'Type',v:r=>esc(r.type)},{l:'Site',v:r=>esc(nm('sites',r.site))},{l:'Kilométrage',v:r=>`${fN(r.km)} km`,n:1,s:r=>+r.km},{l:'Statut',v:r=>pill(r.statut),s:r=>r.statut}],
   validate:(v,r)=>{const e={};if(S.vehicles.some(x=>x.immat.toLowerCase()===String(v.immat).toLowerCase()&&(!r||x.id!==r.id)))e.immat='Cette immatriculation existe déjà.';return e}},
- drivers:{n:'Chauffeur',nw:'Nouveau chauffeur',route:'chauffeurs',status:'statut',desc:'Chauffeurs, permis et dates d’expiration.',
-  title:r=>r.nom,sub:r=>`Chauffeur · ${esc(nm('sites',r.site))}`,
+ drivers:{n:'Chauffeur',none:'Aucun chauffeur enregistré',nw:'Nouveau chauffeur',route:'chauffeurs',status:'statut',desc:'Chauffeurs, permis et dates d’expiration.',
+  title:r=>r.nom,sub:r=>`Chauffeur basé à ${esc(nm('sites',r.site))}`,
   fields:[{k:'nom',l:'Nom complet',t:'text',req:1},{k:'tel',l:'Téléphone',t:'text'},{k:'site',l:'Site',t:'select',o:'sites',req:1},{k:'permis',l:'N° de permis',t:'text',req:1},{k:'permisExp',l:'Permis valable jusqu’au',t:'date',req:1},{k:'statut',l:'Statut',t:'select',o:['Actif','Inactif'],req:1,def:'Actif'}],
   cols:[{l:'Nom',v:r=>`<b>${esc(r.nom)}</b>`,s:r=>r.nom},{l:'Site',v:r=>esc(nm('sites',r.site))},{l:'Téléphone',v:r=>`<span class="num">${esc(r.tel)||'—'}</span>`},{l:'Permis jusqu’au',v:r=>`${fD(r.permisExp)} ${daysTo(r.permisExp)<=30?docDue(daysTo(r.permisExp)):''}`,s:r=>r.permisExp},{l:'Statut',v:r=>pill(r.statut)}]},
- movements:{n:'Demande de mouvement',nw:'Nouvelle demande',f:1,route:'mouvements',status:'statut',desc:'Demandes de véhicule, validation, départ et retour suivis par la logistique et la sécurité.',
-  title:r=>r.ref||'Demande',sub:r=>`${esc(r.objet)} · ${esc(r.destination)}`,
+ movements:{n:'Demande de mouvement',none:'Aucune demande de mouvement',nw:'Nouvelle demande',f:1,route:'mouvements',status:'statut',desc:'Demandes de véhicule, validation, départ et retour suivis par la logistique et la sécurité.',
+  title:r=>r.ref||'Demande',sub:r=>`${esc(r.objet)} à ${esc(r.destination)}`,
   fields:[{k:'demandeur',l:'Demandeur',t:'select',o:'staff',req:1},{k:'grant',l:'Code grant',t:'select',o:'grants',req:1},{k:'objet',l:'Objet de la mission',t:'text',req:1},{k:'destination',l:'Destination',t:'text',req:1},{k:'depart',l:'Départ prévu',t:'datetime',req:1},{k:'retour',l:'Retour prévu',t:'datetime',req:1},{k:'passagers',l:'Passagers',t:'number',min:0,def:1},{k:'note',l:'Remarques',t:'textarea',w:1}],
   cols:[{l:'Réf.',v:r=>`<b class="tag">${esc(r.ref)}</b>`,s:r=>r.ref},{l:'Objet',v:r=>esc(r.objet)},{l:'Destination',v:r=>esc(r.destination)},{l:'Départ prévu',v:r=>fDT(r.depart),s:r=>r.depart},{l:'Véhicule',v:r=>esc(vLab(r.vehicule))||dash},{l:'Statut',v:r=>pill(isLate(r)?'En retard':r.statut),s:r=>r.statut}],
   onCreate:r=>{r.ref=nextCode('movements','ref','MVT-');r.statut='Demandé'},
   validate:v=>{const e={};if(v.depart&&v.retour&&parseD(v.retour)<=parseD(v.depart))e.retour='Le retour doit être après le départ.';return e},
   top:()=>roadPanel('Suivi sécurité : véhicules sur la route')},
- trips:{n:'Trajet',nw:'Nouveau trajet',route:'carnet',desc:'Carnet de bord digital. Les trajets s’ajoutent automatiquement au retour d’une mission.',
-  title:r=>`${vLab(r.vehicule)} · ${fD(r.date)}`,sub:r=>esc(r.trajet),
+ trips:{n:'Trajet',none:'Aucun trajet enregistré',nw:'Nouveau trajet',route:'carnet',desc:'Carnet de bord digital. Les trajets s’ajoutent automatiquement au retour d’une mission.',
+  title:r=>`${vLab(r.vehicule)}, ${fD(r.date)}`,sub:r=>esc(r.trajet),
   fields:[{k:'date',l:'Date',t:'date',req:1,def:()=>dayOff(0)},{k:'vehicule',l:'Véhicule',t:'select',o:'vehicles',req:1},{k:'chauffeur',l:'Chauffeur',t:'select',o:'drivers'},{k:'grant',l:'Code grant',t:'select',o:'grants',req:1},{k:'trajet',l:'Trajet',t:'text',req:1,w:1},{k:'kmDepart',l:'Km au départ',t:'number',unit:'km',req:1,min:0},{k:'kmArrivee',l:'Km à l’arrivée',t:'number',unit:'km',req:1,min:0}],
-  cols:[{l:'Date',v:r=>fD(r.date),s:r=>r.date},{l:'Véhicule',v:r=>`<b class="tag">${esc(vLab(r.vehicule))}</b>`},{l:'Chauffeur',v:r=>esc(nm('drivers',r.chauffeur))||dash},{l:'Trajet',v:r=>esc(r.trajet)},{l:'Distance',v:r=>`${fN(r.kmArrivee-r.kmDepart)} km`,n:1,s:r=>r.kmArrivee-r.kmDepart},{l:'Grant',v:r=>esc(nm('grants',r.grant))}],
+  cols:[{l:'Date',v:r=>fD(r.date),s:r=>r.date},{l:'Véhicule',v:r=>`<b class="plate">${esc(vLab(r.vehicule))}</b>`},{l:'Chauffeur',v:r=>esc(nm('drivers',r.chauffeur))||dash},{l:'Trajet',v:r=>esc(r.trajet)},{l:'Distance',v:r=>`${fN(r.kmArrivee-r.kmDepart)} km`,n:1,s:r=>r.kmArrivee-r.kmDepart},{l:'Grant',v:r=>esc(nm('grants',r.grant))}],
   validate:v=>{const e={};if(+v.kmArrivee<=+v.kmDepart)e.kmArrivee='Doit être supérieur au km de départ.';return e},
   onCreate:r=>bumpKm(r.vehicule,r.kmArrivee),onUpdate:r=>bumpKm(r.vehicule,r.kmArrivee)},
- fuel:{n:'Plein',nw:'Nouveau plein',route:'carburant',desc:'Chaque plein avec son bon, son odomètre et son code grant. La consommation est calculée automatiquement.',
-  title:r=>`${vLab(r.vehicule)} · ${fD(r.date)}`,sub:r=>`${fN(r.litres,1)} L · ${esc(r.station)}`,
+ fuel:{n:'Plein',none:'Aucun plein enregistré',nw:'Enregistrer un plein',cta:'Enregistrer le plein',cv:'enregistré',route:'carburant',desc:'Chaque plein avec son bon, son odomètre et son code grant. La consommation est calculée automatiquement.',
+  title:r=>`Plein du ${fD(r.date)}, ${vLab(r.vehicule)}`,sub:r=>`${fN(r.litres,1)} litres${r.station?' à '+esc(r.station):''}`,
   fields:[{k:'date',l:'Date',t:'date',req:1,def:()=>dayOff(0)},{k:'vehicule',l:'Véhicule',t:'select',o:'vehicles',req:1},{k:'km',l:'Odomètre',t:'number',unit:'km',req:1,min:0},{k:'litres',l:'Litres',t:'number',unit:'L',req:1,min:0,step:'0.1'},{k:'montant',l:'Montant',t:'number',unit:'USD',req:1,min:0,step:'0.01'},{k:'grant',l:'Code grant',t:'select',o:'grants',req:1},{k:'station',l:'Station',t:'text'},{k:'bon',l:'N° de bon',t:'text'}],
-  cols:[{l:'Date',v:r=>fD(r.date),s:r=>r.date},{l:'Véhicule',v:r=>`<b class="tag">${esc(vLab(r.vehicule))}</b>`},{l:'Odomètre',v:r=>`${fN(r.km)} km`,n:1,s:r=>+r.km},{l:'Litres',v:r=>fN(r.litres,1),n:1,s:r=>+r.litres},{l:'L/100 km',v:r=>{const c=conso(r);return c?`<span class="${anom(r)?'bad-t':''}">${fN(c,1)}</span>`:dash},n:1,s:r=>conso(r)||0},{l:'Montant',v:r=>usd(r.montant),n:1,s:r=>+r.montant},{l:'Grant',v:r=>esc(nm('grants',r.grant))}],
+  cols:[{l:'Date',v:r=>fD(r.date),s:r=>r.date},{l:'Véhicule',v:r=>`<b class="plate">${esc(vLab(r.vehicule))}</b>`},{l:'Odomètre',v:r=>`${fN(r.km)} km`,n:1,s:r=>+r.km},{l:'Litres',v:r=>fN(r.litres,1),n:1,s:r=>+r.litres},{l:'L/100 km',v:r=>{const c=conso(r);return c?`<span class="${anom(r)?'bad-t':''}">${fN(c,1)}</span>`:dash},n:1,s:r=>conso(r)||0},{l:'Montant',v:r=>usd(r.montant),n:1,s:r=>+r.montant},{l:'Grant',v:r=>esc(nm('grants',r.grant))}],
   onCreate:r=>{bumpKm(r.vehicule,r.km);setTimeout(()=>{if(anom(r))toast('warn','Consommation anormale',`${vLab(r.vehicule)} : ${fN(conso(r),1)} L/100 km pour une référence de ${fN(veh(r.vehicule).consoRef,1)}`)},400)},
   validate:(v,r)=>{const e={};const vv=veh(v.vehicule);const last=S.fuel.filter(x=>x.vehicule===v.vehicule&&(!r||x.id!==r.id)).sort((a,b)=>b.km-a.km)[0];if(!r&&last&&+v.km<=+last.km)e.km=`Inférieur au dernier plein (${fN(last.km)} km).`;if(vv&&v.litres&&vv.type==='Moto'&&v.litres>20)e.litres='Volume improbable pour une moto.';return e},
   top:()=>fuelPanel()},
- maint:{n:'Ordre de travail',nw:'Nouvel ordre de travail',route:'maintenance',status:'statut',desc:'Entretiens préventifs, réparations et coûts par véhicule.',
-  title:r=>`${vLab(r.vehicule)} · ${r.type}`,sub:r=>`${esc(r.description)} · ${esc(r.garage)}`,
+ maint:{n:'Ordre de travail',none:'Aucun ordre de travail',nw:'Nouvel ordre de travail',route:'maintenance',status:'statut',desc:'Entretiens préventifs, réparations et coûts par véhicule.',
+  title:r=>`${r.type}, ${vLab(r.vehicule)}`,sub:r=>`${esc(r.description)}${r.garage?', chez '+esc(r.garage):''}`,
   fields:[{k:'vehicule',l:'Véhicule',t:'select',o:'vehicles',req:1},{k:'type',l:'Type',t:'select',o:['Préventif','Correctif','Pneus','Carrosserie'],req:1},{k:'description',l:'Travaux',t:'text',req:1,w:1},{k:'garage',l:'Garage',t:'text'},{k:'date',l:'Date',t:'date',req:1,def:()=>dayOff(0)},{k:'km',l:'Kilométrage',t:'number',unit:'km',min:0},{k:'cout',l:'Coût',t:'number',unit:'USD',min:0},{k:'statut',l:'Statut',t:'select',o:['Planifié','En cours','Clôturé'],req:1,def:'Planifié'}],
-  cols:[{l:'Date',v:r=>fD(r.date),s:r=>r.date},{l:'Véhicule',v:r=>`<b class="tag">${esc(vLab(r.vehicule))}</b>`},{l:'Type',v:r=>esc(r.type)},{l:'Travaux',v:r=>esc(r.description)},{l:'Coût',v:r=>usd(r.cout),n:1,s:r=>+r.cout||0},{l:'Statut',v:r=>pill(r.statut),s:r=>r.statut}],
+  cols:[{l:'Date',v:r=>fD(r.date),s:r=>r.date},{l:'Véhicule',v:r=>`<b class="plate">${esc(vLab(r.vehicule))}</b>`},{l:'Type',v:r=>esc(r.type)},{l:'Travaux',v:r=>esc(r.description)},{l:'Coût',v:r=>usd(r.cout),n:1,s:r=>+r.cout||0},{l:'Statut',v:r=>pill(r.statut),s:r=>r.statut}],
   onCreate:r=>woSync(r),onUpdate:r=>woSync(r)},
- incidents:{n:'Incident',nw:'Déclarer un incident',route:'incidents',status:'statut',desc:'Accidents, pannes, vols et pertes : déclaration, enquête et suivi de l’assurance.',
-  title:r=>`${r.type} · ${fD(r.date)}`,sub:r=>`${esc(r.lieu)}${r.vehicule?' · '+esc(vLab(r.vehicule)):''}${r.actif?' · '+esc(find('assets',r.actif)?.tag||''):''}`,
+ incidents:{n:'Incident',none:'Aucun incident déclaré',nw:'Déclarer un incident',cta:'Déclarer l’incident',cv:'déclaré',route:'incidents',status:'statut',desc:'Accidents, pannes, vols et pertes : déclaration, enquête et suivi de l’assurance.',
+  title:r=>`${r.type} du ${fD(r.date)}`,sub:r=>esc([r.lieu,vLab(r.vehicule),find('assets',r.actif)?.tag].filter(Boolean).join(', ')),
   fields:[{k:'date',l:'Date',t:'date',req:1,def:()=>dayOff(0)},{k:'type',l:'Type',t:'select',o:['Accident','Quasi-accident','Panne','Vol','Pillage','Perte','Autre'],req:1},{k:'gravite',l:'Gravité',t:'select',o:['Mineure','Majeure','Critique'],req:1,def:'Mineure'},{k:'statut',l:'Statut',t:'select',o:['Ouvert','En enquête','Clôturé'],req:1,def:'Ouvert'},{k:'vehicule',l:'Véhicule concerné',t:'select',o:'vehicles'},{k:'actif',l:'Actif concerné',t:'select',o:'assets'},{k:'lieu',l:'Lieu',t:'text',req:1,w:1},{k:'description',l:'Description',t:'textarea',req:1,w:1},{k:'assurance',l:'Assurance',t:'select',o:['Non applicable','Déclaré','Indemnisé'],def:'Non applicable'}],
-  cols:[{l:'Date',v:r=>fD(r.date),s:r=>r.date},{l:'Type',v:r=>`<b>${esc(r.type)}</b>`},{l:'Concerne',v:r=>esc([vLab(r.vehicule),find('assets',r.actif)?.tag].filter(Boolean).join(' · '))||dash},{l:'Lieu',v:r=>esc(r.lieu)},{l:'Gravité',v:r=>pill(r.gravite)},{l:'Statut',v:r=>pill(r.statut),s:r=>r.statut}],
+  cols:[{l:'Date',v:r=>fD(r.date),s:r=>r.date},{l:'Type',v:r=>`<b>${esc(r.type)}</b>`},{l:'Concerne',v:r=>esc([vLab(r.vehicule),find('assets',r.actif)?.tag].filter(Boolean).join(', '))||dash},{l:'Lieu',v:r=>esc(r.lieu)},{l:'Gravité',v:r=>pill(r.gravite)},{l:'Statut',v:r=>pill(r.statut),s:r=>r.statut}],
   validate:v=>{const e={};if(['Vol','Pillage','Perte'].includes(v.type)&&!v.actif&&!v.vehicule)e.actif='Indiquez l’actif ou le véhicule concerné.';return e},
-  onCreate:r=>{const a=r.actif&&find('assets',r.actif);if(a&&['Vol','Pillage','Perte'].includes(r.type)){a.statut=r.type==='Perte'?'Perdu':'Volé';a.hist.unshift({d:r.date,a:`${r.type} déclaré`,x:`Incident du ${fD(r.date)} · ${r.lieu}`})}}},
- assets:{n:'Actif',nw:'Nouvel actif',route:'actifs',status:'statut',desc:'Registre unique des actifs avec les champs exigés par les bailleurs.',
-  title:r=>r.tag||'Actif',sub:r=>`${esc(r.nom)} · ${esc(r.categorie)}`,
+  onCreate:r=>{const a=r.actif&&find('assets',r.actif);if(a&&['Vol','Pillage','Perte'].includes(r.type)){a.statut=r.type==='Perte'?'Perdu':'Volé';a.hist.unshift({d:r.date,a:`${r.type} déclaré`,x:`Incident du ${fD(r.date)} à ${r.lieu}`})}}},
+ assets:{n:'Actif',none:'Aucun actif enregistré',nw:'Nouvel actif',route:'actifs',status:'statut',desc:'Registre unique des actifs avec les champs exigés par les bailleurs.',
+  title:r=>r.tag||'Actif',sub:r=>`${esc(r.nom)}, ${esc(String(r.categorie).toLowerCase())}`,
   fields:[{k:'nom',l:'Désignation',t:'text',req:1,w:1},{k:'categorie',l:'Catégorie',t:'select',o:['Informatique','Télécommunication','Énergie','Mobilier','Équipement terrain','Autre'],req:1},{k:'attractif',l:'Article attractif',t:'select',o:['Non','Oui'],def:'Non'},{k:'marque',l:'Marque',t:'text'},{k:'serie',l:'N° de série',t:'text'},{k:'dateAchat',l:'Date d’achat',t:'date',req:1},{k:'cout',l:'Coût d’achat',t:'number',unit:'USD',req:1,min:0},{k:'grant',l:'Financé par',t:'select',o:'grants',req:1},{k:'site',l:'Site',t:'select',o:'sites',req:1},{k:'detenteur',l:'Détenteur',t:'select',o:'staff'},{k:'etat',l:'État',t:'select',o:['Bon','Moyen','Mauvais'],def:'Bon'},{k:'statut',l:'Statut',t:'select',o:['En service','En stock','Perdu','Volé','En cession','Cédé'],req:1,def:'En service'}],
   cols:[{l:'Étiquette',v:r=>`<b class="tag">${esc(r.tag)}</b>`,s:r=>r.tag},{l:'Désignation',v:r=>esc(r.nom)},{l:'Catégorie',v:r=>esc(r.categorie)},{l:'Site',v:r=>esc(nm('sites',r.site))},{l:'Détenteur',v:r=>esc(nm('staff',r.detenteur))||dash},{l:'Coût',v:r=>usd(r.cout),n:1,s:r=>+r.cout},{l:'Statut',v:r=>pill(r.statut),s:r=>r.statut}],
   onCreate:r=>{r.tag=nextCode('assets','tag','AST-');r.verifie='';r.hist=[{d:dayOff(0),a:'Enregistrement',x:'Ajouté au registre'}];if(r.detenteur)r.hist.unshift({d:dayOff(0),a:'Affectation',x:`Remis à ${nm('staff',r.detenteur)}`})}},
- grants:{n:'Grant',nw:'Nouveau grant',route:'parametres',noDetail:1,desc:'',title:r=>r.code,
+ grants:{n:'Grant',none:'Aucun grant enregistré',nw:'Nouveau grant',route:'parametres',noDetail:1,desc:'',title:r=>r.code,
   fields:[{k:'code',l:'Code du grant',t:'text',req:1},{k:'bailleur',l:'Bailleur',t:'select',o:['ECHO','FCDO','UNHCR','Fonds US','Gouvernement néerlandais','Fonds commun ONU','UNICEF','Start Fund','DEC','Fonds propres','Autre'],req:1},{k:'fin',l:'Date de fin',t:'date'}],
   cols:[{l:'Code',v:r=>`<b class="tag">${esc(r.code)}</b>`,s:r=>r.code},{l:'Bailleur',v:r=>esc(r.bailleur)},{l:'Fin',v:r=>r.fin?`${fD(r.fin)} ${daysTo(r.fin)<=120?`<span class="st warn">${daysTo(r.fin)} j</span>`:''}`:dash,s:r=>r.fin},{l:'Véhicules',v:r=>S.vehicles.filter(v=>v.grant===r.id).length,n:1},{l:'Actifs',v:r=>S.assets.filter(a=>a.grant===r.id).length,n:1}]},
- sites:{n:'Site',nw:'Nouveau site',route:'parametres',noDetail:1,desc:'',title:r=>r.nom,
+ sites:{n:'Site',none:'Aucun site enregistré',nw:'Nouveau site',route:'parametres',noDetail:1,desc:'',title:r=>r.nom,
   fields:[{k:'nom',l:'Nom',t:'text',req:1},{k:'type',l:'Type',t:'select',o:['Bureau principal','Bureau de coordination','Base terrain','Entrepôt'],req:1}],
   cols:[{l:'Site',v:r=>`<b>${esc(r.nom)}</b>`,s:r=>r.nom},{l:'Type',v:r=>esc(r.type)},{l:'Véhicules',v:r=>S.vehicles.filter(v=>v.site===r.id).length,n:1},{l:'Actifs',v:r=>S.assets.filter(a=>a.site===r.id).length,n:1}]},
- staff:{n:'Membre du personnel',nw:'Nouveau membre',route:'parametres',noDetail:1,desc:'',title:r=>r.nom,
+ staff:{n:'Membre du personnel',none:'Aucun membre du personnel',nw:'Nouveau membre',route:'parametres',noDetail:1,desc:'',title:r=>r.nom,
   fields:[{k:'nom',l:'Nom complet',t:'text',req:1},{k:'poste',l:'Poste',t:'text',req:1},{k:'site',l:'Site',t:'select',o:'sites',req:1}],
   cols:[{l:'Nom',v:r=>`<b>${esc(r.nom)}</b>`,s:r=>r.nom},{l:'Poste',v:r=>esc(r.poste)},{l:'Site',v:r=>esc(nm('sites',r.site))},{l:'Actifs détenus',v:r=>S.assets.filter(a=>a.detenteur===r.id).length,n:1}]}
 };
@@ -508,15 +514,15 @@ function rowsOf(k){const e=E[k],f=flt[k]||{q:'',s:''};let rows=S[k].slice();if(f
 function fillTbl(k){const el=$('#tbl-'+k);if(!el)return;const rows=rowsOf(k),f=flt[k]||{};$('#c-'+k).textContent=`${rows.length} sur ${S[k].length}`;el.innerHTML=rows.length?tableHtml(k,rows,true):emptyHtml(k,!!(f.q||f.s))}
 function tableHtml(k,rows,sortable){const e=E[k],so=sortSt[k];
  return `<table class="tbl stack"><thead><tr>${e.cols.map((c,i)=>`<th${c.n?' class="num"':''}${sortable?` aria-sort="${so&&so.i===i?(so.d>0?'ascending':'descending'):'none'}"`:''}>${sortable?`<button class="sb" data-act="sort" data-k="${k}" data-i="${i}">${esc(c.l)}${so&&so.i===i?(so.d>0?' ↑':' ↓'):''}</button>`:`<span class="sb">${esc(c.l)}</span>`}</th>`).join('')}<th class="ra"><span class="vh">Actions</span></th></tr></thead><tbody>${rows.map(r=>`<tr data-act="${e.noDetail?(full(k)?'edit':''):'open'}" data-k="${k}" data-id="${r.id}" tabindex="0">${e.cols.map(c=>`<td data-l="${esc(c.l)}"${c.n?' class="num"':''}>${c.v(r)}</td>`).join('')}<td class="ra" data-l="">${full(k)?`<button class="ib" data-act="edit" data-k="${k}" data-id="${r.id}" aria-label="Modifier">${I.edit}</button>`:''}${can(k,'d')?`<button class="ib" data-act="del" data-k="${k}" data-id="${r.id}" aria-label="Supprimer">${I.trash}</button>`:''}</td></tr>`).join('')}</tbody></table>`}
-function emptyHtml(k,filtered){const e=E[k];return `<div class="empty">${I.box}<b>${filtered?'Aucun résultat':'Rien pour l’instant'}</b><p>${filtered?'Modifiez la recherche ou le filtre de statut.':'Le premier enregistrement apparaîtra ici.'}</p>${filtered?`<button class="btn" data-act="clearf" data-k="${k}">Effacer les filtres</button>`:(can(k,'c')?`<button class="btn pri" data-act="new" data-k="${k}">${I.plus}${esc(e.nw)}</button>`:'')}</div>`}
+function emptyHtml(k,filtered){const e=E[k];return `<div class="empty">${I.box}<b>${filtered?'Aucun résultat':esc(e.none||'Aucun enregistrement')}</b>${filtered?'<p>Aucune ligne ne correspond. Modifiez la recherche ou le filtre de statut.</p>':can(k,'c')?'':'<p>Les enregistrements de l’équipe apparaîtront ici.</p>'}${filtered?`<button class="btn" data-act="clearf" data-k="${k}">Effacer les filtres</button>`:(can(k,'c')?`<button class="btn pri" data-act="new" data-k="${k}">${I.plus}${esc(e.nw)}</button>`:'')}</div>`}
 function miniTable(k,rows,more){return `<section class="panel flush sec"><div class="bh"><h2>${esc(more.t)}</h2>${more.btn||''}</div>${rows.length?`<div class="tw">${tableHtml(k,rows,false)}</div>`:`<p class="mut" style="padding:16px 18px;margin:0">Aucun enregistrement.</p>`}</section>`}
 
 /* ---------- fiche générique ---------- */
-function fmt(f,v){if(v===''||v==null)return dash;if(f.t==='select'&&typeof f.o==='string')return esc((R[f.o]().find(o=>o[0]===v)||[,''])[1])||dash;if(f.t==='date')return fD(v);if(f.t==='datetime')return fDT(v);if(f.k==='statut'||f.k==='gravite')return pill(v);if(f.t==='number')return `${fN(v,f.step?1:0)}${f.unit?' '+esc(f.unit):''}`;return esc(v)}
+function fmt(f,v){if(v===''||v==null)return dash;if(f.t==='select'&&typeof f.o==='string')return esc((R[f.o]().find(o=>o[0]===v)||[,''])[1])||dash;if(f.t==='date')return fD(v);if(f.t==='datetime')return fDT(v);if(f.k==='statut'||f.k==='gravite')return pill(v);if(f.k==='annee')return esc(v);if(f.t==='number')return `${fN(v,f.step?1:0)}${f.unit?' '+esc(f.unit):''}`;return esc(v)}
 const kv=(k,r)=>`<dl class="kv">${E[k].fields.map(f=>`<dt>${esc(f.l)}</dt><dd>${fmt(f,r[f.k])}</dd>`).join('')}</dl>`;
 function vDetail(k,r){const e=E[k],x=(DET[k]&&DET[k](r))||{};
- return `<div class="head"><div><button class="btn ghost" data-act="go" data-r="${e.route}" style="margin:0 0 6px -8px">${I.back}${esc(RT[e.route].l)}</button><h1>${esc(e.title(r))}</h1><p class="sub">${e.sub(r)}</p></div><div class="acts">${x.acts||''}${full(k)?`<button class="btn" data-act="edit" data-k="${k}" data-id="${r.id}">${I.edit}Modifier</button>`:''}${can(k,'d')?`<button class="btn dng" data-act="del" data-k="${k}" data-id="${r.id}">${I.trash}Supprimer</button>`:''}</div></div>
- ${x.top||''}<div class="det"><section class="panel"><h2>Informations</h2>${kv(k,r)}${x.kv||''}</section>${x.side?`<div class="col">${x.side}</div>`:''}</div>${x.bottom||''}`}
+ return `<div class="head"><div><h1>${esc(e.title(r))}</h1><p class="sub">${e.sub(r)}</p></div><div class="acts">${x.acts||''}${full(k)?`<button class="btn" data-act="edit" data-k="${k}" data-id="${r.id}">${I.edit}Modifier</button>`:''}${can(k,'d')?`<button class="btn dng" data-act="del" data-k="${k}" data-id="${r.id}">${I.trash}Supprimer</button>`:''}</div></div>
+ ${x.top||''}<div class="det"><section class="panel">${kv(k,r)}${x.kv||''}</section>${x.side?`<div class="col">${x.side}</div>`:''}</div>${x.bottom||''}`}
 
 const DET={
  vehicles:v=>{
@@ -525,10 +531,10 @@ const DET={
   const fl=S.fuel.filter(f=>f.vehicule===v.id),cs=fl.map(conso).filter(Boolean),avg=cs.length?cs.reduce((a,b)=>a+b,0)/cs.length:null;
   const pre=`data-v="${v.id}"`;
   return {
-   acts:(can('fuel','c')?`<button class="btn" data-act="new" data-k="fuel" ${pre}>${I.fuel}Nouveau plein</button>`:'')+(can('maint','c')?`<button class="btn" data-act="new" data-k="maint" ${pre}>${I.wrench}Ordre de travail</button>`:''),
+   acts:(can('fuel','c')?`<button class="btn" data-act="new" data-k="fuel" ${pre}>${I.fuel}Enregistrer un plein</button>`:'')+(can('maint','c')?`<button class="btn" data-act="new" data-k="maint" ${pre}>${I.wrench}Ordre de travail</button>`:''),
    side:`<section class="panel"><h2>Documents</h2><ul class="docs">${docs}</ul></section>
    <section class="panel"><h2>Prochain entretien</h2><p style="margin:0 0 8px"><b>${fN(since)} km</b> <span class="mut">depuis le dernier service, intervalle ${fN(v.intervalle)} km</span></p><div class="prog ${t}"><i style="width:${pct}%"></i></div><p class="note">${pct>=100?'Entretien dépassé : planifiez un ordre de travail.':pct>=90?'Entretien à planifier bientôt.':`Encore ${fN(v.intervalle-since)} km.`}</p></section>
-   <section class="panel"><h2>Consommation</h2><span class="big ${avg&&v.consoRef&&avg>v.consoRef*1.2?'bad':''}">${avg?fN(avg,1):'—'}</span> <span class="mut">L/100 km en moyenne · référence ${fN(v.consoRef,1)}</span><p class="note">Calculée sur ${cs.length} plein${cs.length>1?'s':''}, d’un plein à l’autre.</p></section>`,
+   <section class="panel"><h2>Consommation</h2><span class="big ${avg&&v.consoRef&&avg>v.consoRef*1.2?'bad':''}">${avg?fN(avg,1):'—'}</span> <span class="mut">L/100 km en moyenne, pour une référence de ${fN(v.consoRef,1)}</span><p class="note">Calculée sur ${cs.length} plein${cs.length>1?'s':''}, d’un plein à l’autre.</p></section>`,
    bottom:miniTable('fuel',fl.slice(0,5),{t:'Derniers pleins',btn:`<button class="btn ghost" data-act="go" data-r="carburant">Tout voir ${I.chev}</button>`})+miniTable('trips',S.trips.filter(x=>x.vehicule===v.id).slice(0,5),{t:'Derniers trajets',btn:can('trips','c')?`<button class="btn ghost" data-act="new" data-k="trips" ${pre}>${I.plus}Trajet</button>`:''})+miniTable('maint',S.maint.filter(x=>x.vehicule===v.id),{t:'Entretiens et réparations'})}},
  movements:m=>{
   const steps=['Demandé','Approuvé','En route','Terminé'],i=steps.indexOf(m.statut),late=isLate(m);
@@ -541,7 +547,7 @@ const DET={
   return {acts,top,side:`<section class="panel"><h2>Affectation et suivi</h2><dl class="kv"><dt>Véhicule</dt><dd>${m.vehicule?`<button class="lnk" data-act="open" data-k="vehicles" data-id="${m.vehicule}">${esc(vLab(m.vehicule))}</button>`:'<span class="mut">Non affecté</span>'}</dd><dt>Chauffeur</dt><dd>${esc(nm('drivers',m.chauffeur))||'<span class="mut">Non affecté</span>'}</dd><dt>Départ réel</dt><dd>${m.checkout?fDT(m.checkout):dash}</dd><dt>Km au départ</dt><dd>${m.kmDepart?fN(m.kmDepart)+' km':dash}</dd><dt>Arrivée réelle</dt><dd>${m.checkin?fDT(m.checkin):dash}</dd><dt>Km à l’arrivée</dt><dd>${m.kmArrivee?fN(m.kmArrivee)+' km':dash}</dd><dt>Distance</dt><dd>${dist!=null?fN(dist)+' km':dash}</dd></dl></section>`}},
  assets:a=>{
   const c=a.cession;
-  return {kv:`<dl class="kv" style="margin-top:10px"><dt>Dernière vérification</dt><dd>${a.verifie?fD(a.verifie):'<span class="st warn">Jamais vérifié</span>'}${a.verifie&&needVerif(a)?' <span class="st warn">À revérifier</span>':''}</dd>${c?`<dt>Cession</dt><dd>${esc(c.mode)} · ${pill(c.appro==='Approuvée par le bailleur'?'Approuvé':'Demandé')}</dd>`:''}</dl>`,
+  return {kv:`<dl class="kv" style="margin-top:10px"><dt>Dernière vérification</dt><dd>${a.verifie?fD(a.verifie):'<span class="st warn">Jamais vérifié</span>'}${a.verifie&&needVerif(a)?' <span class="st warn">À revérifier</span>':''}</dd>${c?`<dt>Cession</dt><dd>${esc(c.mode)} ${pill(c.appro==='Approuvée par le bailleur'?'Approuvé':'Demandé')}</dd>`:''}</dl>`,
    side:`<section class="panel qrbox"><h2 style="justify-self:start">Étiquette</h2><div class="qr" id="qr" aria-label="Code QR de l’actif ${esc(a.tag)}"></div><b class="tag">${esc(a.tag)}</b><button class="btn" data-act="copy" data-t="${esc(a.tag)}">Copier le code</button></section>
    ${isLog()?`<section class="panel"><h2>Actions</h2><div class="vlist"><button class="btn" data-act="as" data-op="assign" data-id="${a.id}">${I.hand}${a.detenteur?'Réaffecter ou restituer':'Affecter à un employé'}</button><button class="btn" data-act="as" data-op="move" data-id="${a.id}">${I.move}Transférer vers un site</button><button class="btn" data-act="as" data-op="verify" data-id="${a.id}">${I.check}Marquer comme vérifié</button><button class="btn" data-act="as" data-op="lost" data-id="${a.id}">${I.alert}Déclarer perte ou vol</button><button class="btn" data-act="as" data-op="dispose" data-id="${a.id}">${I.out}Proposer une cession</button></div></section>`:''}`,
    bottom:`<section class="panel sec"><h2>Historique</h2><ul class="tl">${(a.hist||[]).map(h=>`<li><time>${fD(h.d)}</time><div><b>${esc(h.a)}</b><span>${esc(h.x)}</span></div></li>`).join('')}</ul></section>`}},
@@ -554,16 +560,16 @@ const DET={
 
 /* ---------- panneaux ---------- */
 function roadPanel(title){const road=S.movements.filter(m=>m.statut==='En route');return `<section class="panel" style="margin-bottom:14px"><h2>${esc(title)}</h2>${road.length?`<ul class="list">${road.map(roadLi).join('')}</ul>`:'<p class="mut" style="margin:0">Aucun véhicule sur la route.</p>'}</section>`}
-function roadLi(m){const l=isLate(m);return `<li><button class="row" data-act="open" data-k="movements" data-id="${m.id}"><span class="lamp ${l?'bad':'info'}"></span><div><b>${esc(vLab(m.vehicule))} → ${esc(m.destination)}</b><span>${esc(nm('drivers',m.chauffeur))} · parti ${fDT(m.checkout||m.depart)}</span></div><span class="r ${l?'bad-t':''}">${l?'En retard':'Retour '+fDT(m.retour)}</span></button></li>`}
+function roadLi(m){const l=isLate(m);return `<li><button class="row" data-act="open" data-k="movements" data-id="${m.id}"><span class="lamp ${l?'bad':'info'}"></span><div><b>${esc(vLab(m.vehicule))} → ${esc(m.destination)}</b><span>${esc(nm('drivers',m.chauffeur))}, parti le ${fDT(m.checkout||m.depart)}</span></div><span class="r ${l?'bad-t':''}">${l?'En retard':'Retour '+fDT(m.retour)}</span></button></li>`}
 function fuelPanel(){const m=dayOff(0).slice(0,7),fl=S.fuel.filter(f=>f.date.slice(0,7)===m),L=fl.reduce((a,f)=>a+ +f.litres,0),$m=fl.reduce((a,f)=>a+ +f.montant,0),an=S.fuel.filter(anom).length;return `<div class="kpis" style="margin-top:0"><div class="kpi"><b>${fN(L)}</b><span>litres ce mois-ci</span></div><div class="kpi"><b>${usd($m)}</b><span>dépensés ce mois-ci</span></div><div class="kpi"><b class="${an?'bad':''}">${an}</b><span>plein${an>1?'s':''} à consommation anormale</span></div></div>`}
 
 /* ---------- alertes ---------- */
 function alerts(){const a=[];
- S.movements.filter(isLate).forEach(m=>a.push({lv:'bad',t:`Retard : ${vLab(m.vehicule)} vers ${m.destination}`,s:`Retour prévu ${fDT(m.retour)} · ${nm('drivers',m.chauffeur)}`,go:['movements',m.id]}));
- S.vehicles.forEach(v=>{[['assurance','Assurance','expirée'],['controle','Contrôle technique','expiré'],['vignette','Vignette','expirée']].forEach(([k,n,x])=>{const d=daysTo(v[k]);if(d!=null&&d<=30)a.push({lv:d<0?'bad':'warn',t:`${n} ${d<0?x:'à renouveler'} · ${v.immat}`,s:d<0?`Échu depuis ${-d} j`:`Expire dans ${d} j`,go:['vehicles',v.id]})});
-  if(v.intervalle&&v.km-(+v.dernierService||0)>=v.intervalle*.9)a.push({lv:'warn',t:`Entretien dû · ${v.immat}`,s:`${fN(v.km-(+v.dernierService||0))} km depuis le dernier service`,go:['vehicles',v.id]})});
- S.drivers.forEach(d=>{const x=daysTo(d.permisExp);if(d.statut!=='Inactif'&&x!=null&&x<=30)a.push({lv:x<0?'bad':'warn',t:`Permis ${x<0?'expiré':'à renouveler'} · ${d.nom}`,s:x<0?`Expiré depuis ${-x} j`:`Expire dans ${x} j`,go:['drivers',d.id]})});
- S.fuel.filter(anom).slice(0,3).forEach(f=>a.push({lv:'warn',t:`Consommation anormale · ${vLab(f.vehicule)}`,s:`${fN(conso(f),1)} L/100 km le ${fD(f.date)}`,go:['fuel',f.id]}));
+ S.movements.filter(isLate).forEach(m=>a.push({lv:'bad',t:`Retard : ${vLab(m.vehicule)} vers ${m.destination}`,s:`Retour prévu le ${fDT(m.retour)}, chauffeur ${nm('drivers',m.chauffeur)}`,go:['movements',m.id]}));
+ S.vehicles.forEach(v=>{[['assurance','Assurance','expirée'],['controle','Contrôle technique','expiré'],['vignette','Vignette','expirée']].forEach(([k,n,x])=>{const d=daysTo(v[k]);if(d!=null&&d<=30)a.push({lv:d<0?'bad':'warn',t:`${n} ${d<0?x:'à renouveler'} : ${v.immat}`,s:d<0?`Échu depuis ${-d} j`:`Expire dans ${d} j`,go:['vehicles',v.id]})});
+  if(v.intervalle&&v.km-(+v.dernierService||0)>=v.intervalle*.9)a.push({lv:'warn',t:`Entretien dû : ${v.immat}`,s:`${fN(v.km-(+v.dernierService||0))} km depuis le dernier service`,go:['vehicles',v.id]})});
+ S.drivers.forEach(d=>{const x=daysTo(d.permisExp);if(d.statut!=='Inactif'&&x!=null&&x<=30)a.push({lv:x<0?'bad':'warn',t:`Permis ${x<0?'expiré':'à renouveler'} : ${d.nom}`,s:x<0?`Expiré depuis ${-x} j`:`Expire dans ${x} j`,go:['drivers',d.id]})});
+ S.fuel.filter(anom).slice(0,3).forEach(f=>a.push({lv:'warn',t:`Consommation anormale : ${vLab(f.vehicule)}`,s:`${fN(conso(f),1)} L/100 km le ${fD(f.date)}`,go:['fuel',f.id]}));
  const p=S.movements.filter(m=>m.statut==='Demandé').length;if(p)a.push({lv:'info',t:`${p} demande${p>1?'s':''} de mouvement à valider`,s:'En attente d’approbation',go:['mouvements']});
  const u=S.assets.filter(needVerif).length;if(u)a.push({lv:'info',t:`${u} actif${u>1?'s':''} à vérifier`,s:'Jamais vérifiés ou pas depuis plus de 12 mois',go:['inventaire']});
  const o={bad:0,warn:1,info:2};return a.sort((x,y)=>o[x.lv]-o[y.lv])}
@@ -579,11 +585,11 @@ const VIEWS={
   const segs=[['Disponible','ok'],['En mission','info'],['En maintenance','warn'],['Hors service','bad']].map(([s,t])=>({s,t,k:c(s)})).filter(x=>x.k);
   const per=V.map(v=>{const x=S.fuel.filter(f=>f.vehicule===v.id).map(conso).filter(Boolean);return {v,a:x.length?x.reduce((p,q)=>p+q,0)/x.length:null}}).filter(x=>x.a);
   const mx=Math.max(...per.map(x=>Math.max(x.a,x.v.consoRef||0)),1)*1.12;
-  return `<div class="head"><div><h1>${dispo} véhicule${dispo>1?'s':''} sur ${n} disponible${dispo>1?'s':''} aujourd’hui</h1><p class="sub">${fD(dayOff(0))}${late.length?` · <span class="bad-t">${late.length} véhicule${late.length>1?'s':''} en retard sur la route</span>`:''}</p></div><div class="acts">${can('incidents','c')?`<button class="btn" data-act="new" data-k="incidents">${I.alert}Déclarer un incident</button>`:''}${can('fuel','c')?`<button class="btn" data-act="new" data-k="fuel">${I.fuel}Enregistrer un plein</button>`:''}${can('movements','c')?`<button class="btn pri" data-act="new" data-k="movements">${I.plus}Demande de mouvement</button>`:''}</div></div>
-  <section class="panel board"><div class="bh"><h2>Tableau de dispatch</h2><div class="legend">${segs.map(x=>`<span class="${x.t}"><i class="lamp"></i><span class="mut">${esc(x.s)}</span> <b>${x.k}</b></span>`).join('')}</div></div><div class="strip" aria-hidden="true">${segs.map(x=>`<i class="${x.t}" style="flex:${x.k}"></i>`).join('')}</div><div class="bays">${V.map(v=>`<button class="bay" data-act="open" data-k="vehicles" data-id="${v.id}"><span class="lamp ${tone(v.statut)}"></span><b>${esc(v.immat)}</b><span>${esc(v.modele)}</span><span class="mut">${esc(nm('sites',v.site))} · ${fN(v.km)} km</span><span class="bs ${tone(v.statut)}">${esc(v.statut)}</span></button>`).join('')}</div></section>
-  <div class="kpis">${kpi(pend,'demandes à valider','mouvements')}${kpi(road.length,'véhicules sur la route','mouvements',late.length?`${late.length} en retard`:'')}${kpi(crit,'alertes à traiter',null)}${kpi(avg?fN(avg,1):'—','L/100 km en moyenne','carburant')}${kpi(unv,'actifs à vérifier','inventaire')}</div>
+  return `<div class="head"><div><h1>${dispo} véhicule${dispo>1?'s':''} sur ${n} disponible${dispo>1?'s':''} aujourd’hui</h1><p class="sub">${fD(dayOff(0))}${late.length?`, <span class="bad-t">${late.length} véhicule${late.length>1?'s':''} en retard sur la route</span>`:''}</p></div><div class="acts">${can('incidents','c')?`<button class="btn" data-act="new" data-k="incidents">${I.alert}Déclarer un incident</button>`:''}${can('fuel','c')?`<button class="btn" data-act="new" data-k="fuel">${I.fuel}Enregistrer un plein</button>`:''}${can('movements','c')?`<button class="btn pri" data-act="new" data-k="movements">${I.plus}Demande de mouvement</button>`:''}</div></div>
+  <section class="panel board"><div class="bh"><h2>Tableau de dispatch</h2><div class="legend">${segs.map(x=>`<span class="${x.t}"><i class="lamp"></i><span class="mut">${esc(x.s)}</span> <b>${x.k}</b></span>`).join('')}</div></div><div class="strip" aria-hidden="true">${segs.map(x=>`<i class="${x.t}" style="flex:${x.k}"></i>`).join('')}</div><div class="bays">${V.map(v=>`<button class="bay" data-act="open" data-k="vehicles" data-id="${v.id}"><span class="lamp ${tone(v.statut)}"></span><b><span class="plate">${esc(v.immat)}</span></b><span>${esc(v.modele)}</span><span class="mut">${esc(nm('sites',v.site))}, ${fN(v.km)} km</span><span class="bs ${tone(v.statut)}">${esc(v.statut)}</span></button>`).join('')}</div></section>
+  <div class="kpis">${kpi(pend,'demandes à valider','mouvements')}${kpi(road.length,'véhicules sur la route','mouvements',late.length?`${late.length} en retard`:'')}${kpi(unv,'actifs à vérifier','inventaire')}</div>
   <div class="two"><section class="panel"><h2>Sur la route maintenant</h2>${road.length?`<ul class="list">${road.map(roadLi).join('')}</ul>`:'<p class="mut">Aucun véhicule sur la route.</p>'}</section><section class="panel"><h2>Alertes</h2>${al.length?`<ul class="list">${al.slice(0,6).map(alertLi).join('')}</ul>`:'<p class="mut">Aucune alerte.</p>'}</section></div>
-  <section class="panel"><h2>Consommation par véhicule</h2><p class="sub" style="margin:-6px 0 12px">Moyenne d’un plein à l’autre, en L/100 km. Le trait orange marque la référence du véhicule.</p><div class="bars">${per.map(x=>{const bad=x.v.consoRef&&x.a>x.v.consoRef*1.2;return `<div class="bar-r"><button class="lnk tag" data-act="open" data-k="vehicles" data-id="${x.v.id}">${esc(x.v.immat)}</button><div class="trk"><i class="${bad?'bad':''}" style="width:${x.a/mx*100}%"></i>${x.v.consoRef?`<u style="left:${x.v.consoRef/mx*100}%"></u>`:''}</div><span class="num ${bad?'bad-t':''}">${fN(x.a,1)}</span></div>`}).join('')}</div></section>
+  <section class="panel"><h2>Consommation par véhicule</h2><p class="sub" style="margin:-6px 0 12px">Moyenne d’un plein à l’autre, en L/100 km. Le trait orange marque la référence du véhicule.</p><div class="bars">${per.map(x=>{const bad=x.v.consoRef&&x.a>x.v.consoRef*1.2;return `<div class="bar-r"><button class="lnk plate" data-act="open" data-k="vehicles" data-id="${x.v.id}">${esc(x.v.immat)}</button><div class="trk"><i class="${bad?'bad':''}" style="width:${x.a/mx*100}%"></i>${x.v.consoRef?`<u style="left:${x.v.consoRef/mx*100}%"></u>`:''}</div><span class="num ${bad?'bad-t':''}">${fN(x.a,1)}</span></div>`}).join('')}</div></section>
   `},
  inventaire:()=>{
   const y=new Date().getFullYear(),start=`${y}-01-01`,pool=S.assets.filter(a=>['En service','En stock'].includes(a.statut)&&(!invSite||a.site===invSite)),done=pool.filter(a=>a.verifie&&a.verifie>=start),pct=pool.length?Math.round(done.length/pool.length*100):0;
@@ -592,7 +598,7 @@ const VIEWS={
   <section class="panel" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><span class="big">${pct} %</span><span class="mut">${pool.length-done.length} restant${pool.length-done.length>1?'s':''} à compter</span></div><div class="prog ${pct===100?'ok':'info'}" style="margin-top:10px;height:14px"><i style="width:${pct}%"></i></div></section>
   <div class="panel flush"><div class="tw"><table class="tbl stack"><thead><tr><th><span class="sb">Étiquette</span></th><th><span class="sb">Désignation</span></th><th><span class="sb">Site</span></th><th><span class="sb">Détenteur</span></th><th><span class="sb">Dernière vérification</span></th><th class="ra"><span class="vh">Actions</span></th></tr></thead><tbody>${rows.map(a=>{const ok=a.verifie>=start;return `<tr data-act="open" data-k="assets" data-id="${a.id}" tabindex="0"><td data-l="Étiquette"><b class="tag">${esc(a.tag)}</b></td><td data-l="Désignation">${esc(a.nom)}</td><td data-l="Site">${esc(nm('sites',a.site))}</td><td data-l="Détenteur">${esc(nm('staff',a.detenteur))||dash}</td><td data-l="Dernière vérification">${ok?`<span class="st ok">Vérifié le ${fD(a.verifie)}</span>`:a.verifie?fD(a.verifie):'<span class="st warn">Jamais</span>'}</td><td class="ra" data-l="">${ok||!isLog()?'':`<button class="btn" data-act="inv" data-op="ok" data-id="${a.id}">${I.check}Vérifié</button> <button class="btn dng" data-act="inv" data-op="miss" data-id="${a.id}">Introuvable</button>`}</td></tr>`}).join('')||`<tr><td colspan="6"><div class="empty"><b>Aucun actif à compter</b></div></td></tr>`}</tbody></table></div></div>`},
  parametres:()=>{const tabs=[['grants','Grants et bailleurs'],['sites','Sites'],['staff','Personnel'],['data','Données']].filter(t=>t[0]!=='data'||isAdmin());if(!tabs.some(t=>t[0]===ptab))ptab='grants';
-  const body=ptab==='data'?`<section class="panel"><h2>Données de démonstration</h2><p style="margin:0 0 14px">Recharge le jeu de données d’exemple pour tous les utilisateurs. Toutes les données actuelles sont remplacées ; le journal d’audit est conservé. À utiliser pendant la phase de test uniquement.</p><button class="btn dng" data-act="reset">Recharger le jeu d’exemple</button></section>`:`<section class="panel flush"><div class="bh" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)"><h2 style="margin:0">${esc(tabs.find(t=>t[0]===ptab)[1])}</h2>${can(ptab,'c')?`<button class="btn pri" data-act="new" data-k="${ptab}">${I.plus}${esc(E[ptab].nw)}</button>`:''}</div><div class="tw">${tableHtml(ptab,S[ptab],false)}</div></section>${ptab==='grants'?'<p class="note">Chaque véhicule, plein, trajet et actif est rattaché à un grant. Les règles par bailleur (seuils, inventaire, cession) seront paramétrables en version 2.</p>':''}`;
+  const body=ptab==='data'?`<section class="panel"><h2>Données de démonstration</h2><p style="margin:0 0 14px">Recharge le jeu de données d’exemple pour tous les utilisateurs. Toutes les données actuelles sont remplacées ; le journal d’audit est conservé. À utiliser pendant la phase de test uniquement.</p><button class="btn dng" data-act="reset">Recharger le jeu d’exemple</button></section>`:`<section class="panel flush sec"><div class="bh"><h2>${esc(tabs.find(t=>t[0]===ptab)[1])}</h2>${can(ptab,'c')?`<button class="btn pri" data-act="new" data-k="${ptab}">${I.plus}${esc(E[ptab].nw)}</button>`:''}</div><div class="tw">${tableHtml(ptab,S[ptab],false)}</div></section>${ptab==='grants'?'<p class="note">Chaque véhicule, plein, trajet et actif est rattaché à un grant. Les règles par bailleur (seuils, inventaire, cession) seront paramétrables en version 2.</p>':''}`;
   return `<div class="head"><div><h1>Paramètres</h1><p class="sub">Grants, sites et personnel utilisés dans tout le système.</p></div></div><div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" aria-selected="${k===ptab}" data-act="tab" data-t="${k}">${esc(l)}</button>`).join('')}</div>${body}`},
  utilisateurs:()=>{setTimeout(loadUsers);return `<div class="head"><div><h1>Utilisateurs</h1><p class="sub">Comptes de connexion. Le rôle de chacun limite ce qu’il peut créer, modifier ou valider ; le serveur vérifie chaque action.</p></div><div class="acts"><button class="btn pri" data-act="unew">${I.plus}Nouvel utilisateur</button></div></div><div class="panel flush" style="margin-bottom:14px"><div class="tw" id="users"><p class="mut" style="padding:16px 18px;margin:0">Chargement…</p></div></div><section class="panel"><h2>Ce que permet chaque rôle</h2><dl class="kv">${Object.keys(ROLES).map(r=>`<dt>${esc(ROLES[r])}</dt><dd>${esc(RHELP[r]||'')}</dd>`).join('')}</dl></section>`},
  journal:()=>`<div class="head"><div><h1>Journal d’audit</h1><p class="sub">Chaque création, modification, suppression et action de validation, horodatée. Ce journal n’est pas modifiable.</p></div></div><div class="panel flush"><div class="tw"><table class="tbl stack"><thead><tr><th><span class="sb">Date et heure</span></th><th><span class="sb">Utilisateur</span></th><th><span class="sb">Action</span></th><th><span class="sb">Élément</span></th><th><span class="sb">Référence</span></th></tr></thead><tbody>${S.audit.map(x=>`<tr style="cursor:default"><td data-l="Date et heure" class="num" style="text-align:left">${fDT(x.t)}</td><td data-l="Utilisateur">${esc(x.u)}</td><td data-l="Action"><b>${esc(x.a)}</b></td><td data-l="Élément">${esc(x.e)}</td><td data-l="Référence">${esc(x.l)}</td></tr>`).join('')}</tbody></table></div></div>`
@@ -626,9 +632,9 @@ document.addEventListener('submit',async e=>{if(e.target.id!=='dlg-f'||!dlgCb)re
 function log(a,k,r){const x={t:nowLocal(),u:ME?ME.nom:'',a,e:E[k]?E[k].n:k,l:E[k]?E[k].title(r):String(r)};S.audit.unshift(x);pendAudit.push(x);if(S.audit.length>400)S.audit.length=400}
 const gen=(k,m,f)=>`${E[k].n} ${E[k].f?f:m}`;
 function openForm(k,id,pre={}){const e=E[k],r=id?find(k,id):null;
- dialog({title:r?`Modifier · ${e.title(r)}`:e.nw,fields:e.fields,vals:r||pre,submit:r?'Enregistrer':'Créer',onSubmit:v=>{const errs=e.validate?e.validate(v,r):{};if(errs&&Object.keys(errs).length)return errs;
+ dialog({title:r?`Modifier ${e.title(r)}`:e.nw,fields:e.fields,vals:r||pre,submit:r?'Enregistrer':(e.cta||'Créer'),onSubmit:v=>{const errs=e.validate?e.validate(v,r):{};if(errs&&Object.keys(errs).length)return errs;
   if(r){Object.assign(r,v);e.onUpdate&&e.onUpdate(r);log('Modification',k,r);persist();render();toast('ok',gen(k,'mis à jour','mise à jour'),e.title(r))}
-  else{const n={id:uid(k.slice(0,2)),...v};e.onCreate&&e.onCreate(n);S[k].unshift(n);log('Création',k,n);persist();render();toast('ok',gen(k,'créé','créée'),e.title(n),e.noDetail||route===e.route&&det?null:{label:'Ouvrir',fn:()=>openRec(k,n.id)})}
+  else{const n={id:uid(k.slice(0,2)),...v};e.onCreate&&e.onCreate(n);S[k].unshift(n);log('Création',k,n);persist();render();toast('ok',e.cv?`${e.n} ${e.cv}`:gen(k,'créé','créée'),e.title(n),e.noDetail||route===e.route&&det?null:{label:'Ouvrir',fn:()=>openRec(k,n.id)})}
   return null}})}
 function confirmDel(k,id){const r=find(k,id);if(!r)return;const e=E[k];
  dialog({title:`Supprimer ${e.title(r)} ?`,text:`${esc(e.n)} sera retiré${e.f?'e':''} du registre. Vous pourrez annuler pendant quelques secondes.`,submit:'Supprimer',danger:true,onSubmit:()=>{const i=S[k].indexOf(r);S[k].splice(i,1);log('Suppression',k,r);persist();if(det===id)det=null;render();
@@ -637,18 +643,18 @@ function preFor(d){const v=d.v&&veh(d.v);if(!v)return{};if(d.k==='trips')return{
 
 /* ---------- actions métier ---------- */
 function mvOp(op,id){const m=find('movements',id);if(!m)return;const done=(a,t,s,kind='ok')=>{log(a,'movements',m);persist();render();toast(kind,t,s)};
- if(op==='approve')dialog({title:`Approuver ${m.ref}`,text:`${esc(m.objet)} · ${esc(m.destination)} · départ ${fDT(m.depart)}`,submit:'Approuver',fields:[{k:'vehicule',l:'Véhicule disponible',t:'select',req:1,o:()=>S.vehicles.filter(v=>v.statut==='Disponible').map(v=>[v.id,`${v.immat} · ${v.modele}`])},{k:'chauffeur',l:'Chauffeur',t:'select',o:'drivers',req:1}],onSubmit:v=>{m.vehicule=v.vehicule;m.chauffeur=v.chauffeur;m.statut='Approuvé';done('Approbation','Demande approuvée',`${m.ref} · ${vLab(m.vehicule)} avec ${nm('drivers',m.chauffeur)}`);return null}});
- if(op==='reject')dialog({title:`Rejeter ${m.ref}`,submit:'Rejeter',danger:true,fields:[{k:'motif',l:'Motif du rejet',t:'textarea',req:1,w:1}],onSubmit:v=>{m.motif=v.motif;m.statut='Rejeté';done('Rejet','Demande rejetée',`${m.ref} · le demandeur sera informé`,'warn');return null}});
- if(op==='out'){const v=veh(m.vehicule);dialog({title:`Départ · ${m.ref}`,submit:'Enregistrer le départ',vals:{kmDepart:v?.km,checkout:nowLocal()},fields:[{k:'kmDepart',l:'Kilométrage au départ',t:'number',unit:'km',req:1,min:0},{k:'checkout',l:'Heure de départ',t:'datetime',req:1}],onSubmit:x=>{if(v&&x.kmDepart<v.km)return{kmDepart:`Inférieur au compteur connu (${fN(v.km)} km).`};Object.assign(m,x);m.statut='En route';if(v)v.statut='En mission';done('Départ','Départ enregistré',`${vLab(m.vehicule)} · retour attendu ${fDT(m.retour)}`);return null}})}
- if(op==='in'){const v=veh(m.vehicule);dialog({title:`Arrivée · ${m.ref}`,submit:'Enregistrer l’arrivée',vals:{kmArrivee:'',checkin:nowLocal()},fields:[{k:'kmArrivee',l:'Kilométrage à l’arrivée',t:'number',unit:'km',req:1,min:0},{k:'checkin',l:'Heure d’arrivée',t:'datetime',req:1}],onSubmit:x=>{if(x.kmArrivee<=m.kmDepart)return{kmArrivee:`Doit dépasser le km de départ (${fN(m.kmDepart)}).`};Object.assign(m,x);m.statut='Terminé';if(v){bumpKm(v.id,x.kmArrivee);v.statut='Disponible'}
-  const t={id:uid('tr'),date:x.checkin.slice(0,10),vehicule:m.vehicule,chauffeur:m.chauffeur,trajet:`${m.objet} · ${m.destination}`,kmDepart:m.kmDepart,kmArrivee:x.kmArrivee,grant:m.grant,mouvement:m.id};S.trips.unshift(t);log('Création','trips',t);
+ if(op==='approve')dialog({title:`Approuver la demande ${m.ref}`,text:`${esc(m.objet)} à ${esc(m.destination)}, départ prévu le ${fDT(m.depart)}.`,submit:'Approuver',fields:[{k:'vehicule',l:'Véhicule disponible',t:'select',req:1,o:()=>S.vehicles.filter(v=>v.statut==='Disponible').map(v=>[v.id,`${v.immat} · ${v.modele}`])},{k:'chauffeur',l:'Chauffeur',t:'select',o:'drivers',req:1}],onSubmit:v=>{m.vehicule=v.vehicule;m.chauffeur=v.chauffeur;m.statut='Approuvé';done('Approbation','Demande approuvée',`${m.ref} : ${vLab(m.vehicule)} avec ${nm('drivers',m.chauffeur)}`);return null}});
+ if(op==='reject')dialog({title:`Rejeter ${m.ref}`,submit:'Rejeter',danger:true,fields:[{k:'motif',l:'Motif du rejet',t:'textarea',req:1,w:1}],onSubmit:v=>{m.motif=v.motif;m.statut='Rejeté';done('Rejet','Demande rejetée',`${m.ref} : le demandeur sera informé`,'warn');return null}});
+ if(op==='out'){const v=veh(m.vehicule);dialog({title:`Départ de la mission ${m.ref}`,submit:'Enregistrer le départ',vals:{kmDepart:v?.km,checkout:nowLocal()},fields:[{k:'kmDepart',l:'Kilométrage au départ',t:'number',unit:'km',req:1,min:0},{k:'checkout',l:'Heure de départ',t:'datetime',req:1}],onSubmit:x=>{if(v&&x.kmDepart<v.km)return{kmDepart:`Inférieur au compteur connu (${fN(v.km)} km).`};Object.assign(m,x);m.statut='En route';if(v)v.statut='En mission';done('Départ','Départ enregistré',`${vLab(m.vehicule)}, retour attendu le ${fDT(m.retour)}`);return null}})}
+ if(op==='in'){const v=veh(m.vehicule);dialog({title:`Arrivée de la mission ${m.ref}`,submit:'Enregistrer l’arrivée',vals:{kmArrivee:'',checkin:nowLocal()},fields:[{k:'kmArrivee',l:'Kilométrage à l’arrivée',t:'number',unit:'km',req:1,min:0},{k:'checkin',l:'Heure d’arrivée',t:'datetime',req:1}],onSubmit:x=>{if(x.kmArrivee<=m.kmDepart)return{kmArrivee:`Doit dépasser le km de départ (${fN(m.kmDepart)}).`};Object.assign(m,x);m.statut='Terminé';if(v){bumpKm(v.id,x.kmArrivee);v.statut='Disponible'}
+  const t={id:uid('tr'),date:x.checkin.slice(0,10),vehicule:m.vehicule,chauffeur:m.chauffeur,trajet:`${m.objet} à ${m.destination}`,kmDepart:m.kmDepart,kmArrivee:x.kmArrivee,grant:m.grant,mouvement:m.id};S.trips.unshift(t);log('Création','trips',t);
   done('Arrivée','Arrivée enregistrée',`Trajet de ${fN(x.kmArrivee-m.kmDepart)} km ajouté au carnet de bord`);return null}})}}
 function asOp(op,id){const a=find('assets',id);if(!a)return;const done=(act,t,s,kind='ok')=>{log(act,'assets',a);persist();render();toast(kind,t,s)};const today=dayOff(0);
- if(op==='assign')dialog({title:`Affectation · ${a.tag}`,text:'Laissez vide pour enregistrer la restitution en stock.',submit:'Enregistrer',vals:{detenteur:a.detenteur||''},fields:[{k:'detenteur',l:'Nouveau détenteur',t:'select',o:'staff'},{k:'note',l:'Remarque (état à la remise)',t:'text',w:1}],onSubmit:v=>{const old=nm('staff',a.detenteur);a.detenteur=v.detenteur;if(v.detenteur){a.statut='En service';a.hist.unshift({d:today,a:'Affectation',x:`Remis à ${nm('staff',v.detenteur)}${old?` (précédemment ${old})`:''}. Fiche de remise signée.${v.note?' '+v.note:''}`});done('Affectation','Actif affecté',`${a.tag} remis à ${nm('staff',v.detenteur)}`)}else{a.statut='En stock';a.hist.unshift({d:today,a:'Restitution',x:`Rendu par ${old||'—'}, remis en stock.${v.note?' '+v.note:''}`});done('Restitution','Actif restitué',`${a.tag} remis en stock`)}return null}});
- if(op==='move')dialog({title:`Transfert · ${a.tag}`,submit:'Transférer',vals:{site:''},fields:[{k:'site',l:'Site de destination',t:'select',req:1,o:()=>S.sites.filter(s=>s.id!==a.site).map(s=>[s.id,s.nom])},{k:'motif',l:'Motif',t:'text',req:1,w:1}],onSubmit:v=>{const from=nm('sites',a.site);a.site=v.site;a.hist.unshift({d:today,a:'Transfert',x:`${from} → ${nm('sites',v.site)} · ${v.motif}. Bon de transfert émis.`});done('Transfert','Transfert enregistré',`${a.tag} : ${from} → ${nm('sites',v.site)}`);return null}});
- if(op==='verify'){a.verifie=today;a.hist.unshift({d:today,a:'Vérification physique',x:`Présent, état ${String(a.etat||'').toLowerCase()}`});done('Vérification','Actif vérifié',`${a.tag} · ${fD(today)}`)}
- if(op==='lost')dialog({title:`Perte ou vol · ${a.tag}`,submit:'Déclarer',danger:true,vals:{date:today,lieu:nm('sites',a.site)},fields:[{k:'type',l:'Nature',t:'select',o:['Perte','Vol','Pillage'],req:1},{k:'date',l:'Date',t:'date',req:1},{k:'lieu',l:'Lieu',t:'text',req:1,w:1},{k:'description',l:'Circonstances',t:'textarea',req:1,w:1}],onSubmit:v=>{const inc={id:uid('in'),date:v.date,type:v.type,gravite:'Majeure',vehicule:'',actif:a.id,lieu:v.lieu,description:v.description,statut:'En enquête',assurance:'Déclaré'};E.incidents.onCreate(inc);S.incidents.unshift(inc);log('Création','incidents',inc);done('Déclaration','Incident déclaré',`${a.tag} marqué ${a.statut.toLowerCase()} · enquête ouverte`,'warn');return null}});
- if(op==='dispose')dialog({title:`Cession · ${a.tag}`,text:`Financé par ${esc(nm('grants',a.grant))}. La cession suit les règles de ce bailleur.`,submit:'Enregistrer',fields:[{k:'mode',l:'Mode de cession',t:'select',req:1,w:1,o:['Transfert vers un autre projet du même bailleur','Don à un partenaire','Vente','Destruction']},{k:'appro',l:'Approbation du bailleur',t:'select',req:1,o:['En attente du bailleur','Approuvée par le bailleur']},{k:'note',l:'Référence du certificat',t:'text'}],onSubmit:v=>{a.cession={mode:v.mode,appro:v.appro};a.statut=v.appro==='Approuvée par le bailleur'?'Cédé':'En cession';a.hist.unshift({d:today,a:a.statut==='Cédé'?'Cession effectuée':'Cession proposée',x:`${v.mode} · ${v.appro}${v.note?' · '+v.note:''}`});done('Cession',a.statut==='Cédé'?'Cession enregistrée':'Cession proposée',`${a.tag} · ${v.appro.toLowerCase()}`);return null}})}
+ if(op==='assign')dialog({title:`Affecter ${a.tag}`,text:'Laissez vide pour enregistrer la restitution en stock.',submit:'Enregistrer',vals:{detenteur:a.detenteur||''},fields:[{k:'detenteur',l:'Nouveau détenteur',t:'select',o:'staff'},{k:'note',l:'Remarque (état à la remise)',t:'text',w:1}],onSubmit:v=>{const old=nm('staff',a.detenteur);a.detenteur=v.detenteur;if(v.detenteur){a.statut='En service';a.hist.unshift({d:today,a:'Affectation',x:`Remis à ${nm('staff',v.detenteur)}${old?` (précédemment ${old})`:''}. Fiche de remise signée.${v.note?' '+v.note:''}`});done('Affectation','Actif affecté',`${a.tag} remis à ${nm('staff',v.detenteur)}`)}else{a.statut='En stock';a.hist.unshift({d:today,a:'Restitution',x:`Rendu par ${old||'—'}, remis en stock.${v.note?' '+v.note:''}`});done('Restitution','Actif restitué',`${a.tag} remis en stock`)}return null}});
+ if(op==='move')dialog({title:`Transférer ${a.tag}`,submit:'Transférer',vals:{site:''},fields:[{k:'site',l:'Site de destination',t:'select',req:1,o:()=>S.sites.filter(s=>s.id!==a.site).map(s=>[s.id,s.nom])},{k:'motif',l:'Motif',t:'text',req:1,w:1}],onSubmit:v=>{const from=nm('sites',a.site);a.site=v.site;a.hist.unshift({d:today,a:'Transfert',x:`${from} → ${nm('sites',v.site)}. ${v.motif}. Bon de transfert émis.`});done('Transfert','Transfert enregistré',`${a.tag} : ${from} → ${nm('sites',v.site)}`);return null}});
+ if(op==='verify'){a.verifie=today;a.hist.unshift({d:today,a:'Vérification physique',x:`Présent, état ${String(a.etat||'').toLowerCase()}`});done('Vérification','Actif vérifié',`${a.tag}, le ${fD(today)}`)}
+ if(op==='lost')dialog({title:`Déclarer la perte ou le vol de ${a.tag}`,submit:'Déclarer',danger:true,vals:{date:today,lieu:nm('sites',a.site)},fields:[{k:'type',l:'Nature',t:'select',o:['Perte','Vol','Pillage'],req:1},{k:'date',l:'Date',t:'date',req:1},{k:'lieu',l:'Lieu',t:'text',req:1,w:1},{k:'description',l:'Circonstances',t:'textarea',req:1,w:1}],onSubmit:v=>{const inc={id:uid('in'),date:v.date,type:v.type,gravite:'Majeure',vehicule:'',actif:a.id,lieu:v.lieu,description:v.description,statut:'En enquête',assurance:'Déclaré'};E.incidents.onCreate(inc);S.incidents.unshift(inc);log('Création','incidents',inc);done('Déclaration','Incident déclaré',`${a.tag} marqué ${a.statut.toLowerCase()}, enquête ouverte`,'warn');return null}});
+ if(op==='dispose')dialog({title:`Proposer la cession de ${a.tag}`,text:`Financé par ${esc(nm('grants',a.grant))}. La cession suit les règles de ce bailleur.`,submit:'Enregistrer',fields:[{k:'mode',l:'Mode de cession',t:'select',req:1,w:1,o:['Transfert vers un autre projet du même bailleur','Don à un partenaire','Vente','Destruction']},{k:'appro',l:'Approbation du bailleur',t:'select',req:1,o:['En attente du bailleur','Approuvée par le bailleur']},{k:'note',l:'Référence du certificat',t:'text'}],onSubmit:v=>{a.cession={mode:v.mode,appro:v.appro};a.statut=v.appro==='Approuvée par le bailleur'?'Cédé':'En cession';a.hist.unshift({d:today,a:a.statut==='Cédé'?'Cession effectuée':'Cession proposée',x:`${v.mode}, ${v.appro.toLowerCase()}${v.note?'. '+v.note:''}`});done('Cession',a.statut==='Cédé'?'Cession enregistrée':'Cession proposée',`${a.tag} : ${v.appro.toLowerCase()}`);return null}})}
 function woOp(op,id){const w=find('maint',id);if(!w)return;
  if(op==='start'){w.statut='En cours';woSync(w);log('Démarrage','maint',w);persist();render();toast('ok','Travaux démarrés',`${vLab(w.vehicule)} passe en maintenance`)}
  if(op==='close')dialog({title:'Clôturer l’ordre de travail',submit:'Clôturer',vals:{cout:w.cout,km:w.km||veh(w.vehicule)?.km},fields:[{k:'cout',l:'Coût final',t:'number',unit:'USD',req:1,min:0},{k:'km',l:'Kilométrage',t:'number',unit:'km',req:1,min:0}],onSubmit:v=>{Object.assign(w,v);w.statut='Clôturé';woSync(w);log('Clôture','maint',w);persist();render();toast('ok','Ordre de travail clôturé',`${vLab(w.vehicule)} de nouveau disponible`);return null}})}
@@ -663,11 +669,11 @@ function makeQR(a){const el=$('#qr');if(!el)return;el.innerHTML='';try{if(window
 let USERS=[];
 const roleOpts=()=>Object.keys(ROLES).map(r=>[r,ROLES[r]]);
 async function loadUsers(){const el=$('#users');if(!el)return;try{const j=await api('/api/users');USERS=j.users;el.innerHTML=`<table class="tbl stack"><thead><tr><th><span class="sb">Nom</span></th><th><span class="sb">E-mail</span></th><th><span class="sb">Rôle</span></th><th><span class="sb">Statut</span></th><th class="ra"><span class="vh">Actions</span></th></tr></thead><tbody>${USERS.map(u=>`<tr data-act="uedit" data-id="${esc(u.id)}" tabindex="0"><td data-l="Nom"><b>${esc(u.nom)}</b>${u.id===ME.id?' <span class="mut">(vous)</span>':''}</td><td data-l="E-mail">${esc(u.email)}</td><td data-l="Rôle">${esc(ROLES[u.role]||u.role)}</td><td data-l="Statut">${pill(u.actif?'Actif':'Inactif')}</td><td class="ra" data-l=""><button class="ib" data-act="uedit" data-id="${esc(u.id)}" aria-label="Modifier">${I.edit}</button></td></tr>`).join('')}</tbody></table>`}catch(e){el.innerHTML=`<p class="bad-t" style="padding:16px 18px;margin:0">${esc(e.message)}</p>`}}
-function userForm(u){dialog({title:u?`Modifier · ${u.nom}`:'Nouvel utilisateur',submit:u?'Enregistrer':'Créer le compte',vals:u?{nom:u.nom,email:u.email,role:u.role,actif:u.actif?'Oui':'Non'}:{role:'demandeur'},
+function userForm(u){dialog({title:u?`Modifier le compte de ${u.nom}`:'Nouvel utilisateur',submit:u?'Enregistrer':'Créer le compte',vals:u?{nom:u.nom,email:u.email,role:u.role,actif:u.actif?'Oui':'Non'}:{role:'demandeur'},
  fields:[{k:'nom',l:'Nom complet',t:'text',req:1},{k:'email',l:'E-mail',t:'email',req:1},{k:'role',l:'Rôle',t:'select',o:roleOpts,req:1},...(u?[{k:'actif',l:'Compte actif',t:'select',o:['Oui','Non'],req:1}]:[]),{k:'password',l:u?'Nouveau mot de passe (laisser vide pour ne pas changer)':'Mot de passe provisoire',t:'password',req:u?0:1,w:1}],
  onSubmit:async v=>{if(v.password&&v.password.length<8)return{password:'8 caractères minimum.'};const body={nom:v.nom,email:v.email,role:v.role};if(v.password)body.password=v.password;if(u)body.actif=v.actif==='Oui';
   try{if(u)await api('/api/users/'+encodeURIComponent(u.id),body,'PATCH');else await api('/api/users',body)}catch(x){return{_:x.message}}
-  toast('ok',u?'Utilisateur mis à jour':'Compte créé',`${v.nom} · ${ROLES[v.role]}`);loadUsers();if(u&&u.id===ME.id)reload();return null}})}
+  toast('ok',u?'Utilisateur mis à jour':'Compte créé',`${v.nom}, ${ROLES[v.role]}`);loadUsers();if(u&&u.id===ME.id)reload();return null}})}
 function pwForm(){dialog({title:'Changer mon mot de passe',submit:'Enregistrer',fields:[{k:'current',l:'Mot de passe actuel',t:'password',req:1,w:1},{k:'next',l:'Nouveau mot de passe',t:'password',req:1},{k:'again',l:'Confirmer',t:'password',req:1}],
  onSubmit:async v=>{if(v.next.length<8)return{next:'8 caractères minimum.'};if(v.next!==v.again)return{again:'Les deux saisies diffèrent.'};try{await api('/api/password',{current:v.current,next:v.next})}catch(x){return{_:x.message}}toast('ok','Mot de passe modifié','');return null}})}
 function toggleUmenu(){const m=$('#umenu');if(!m.hidden){m.hidden=true;$('#me').setAttribute('aria-expanded','false');return}closePop();m.innerHTML=`<div class="who"><b>${esc(ME.nom)}</b><span>${esc(ME.email)}</span><span>${esc(ROLES[ME.role]||ME.role)}</span></div><button class="btn" data-act="pw">${I.edit}Changer mon mot de passe</button><button class="btn dng" data-act="logout">${I.out}Se déconnecter</button>`;m.hidden=false;$('#me').setAttribute('aria-expanded','true')}
@@ -695,7 +701,7 @@ const ACT={
  alert:d=>{closePop();if(d.k&&d.id)openRec(d.k,d.id);else go(d.r)},
  mv:d=>mvOp(d.op,d.id),as:d=>asOp(d.op,d.id),wo:d=>woOp(d.op,d.id),inc:d=>incOp(d.op,d.id),inv:d=>invOp(d.op,d.id),
  tab:d=>{ptab=d.t;render()},
- copy:d=>{const fail=()=>toast('warn','Copie impossible ici',d.t);try{navigator.clipboard.writeText(d.t).then(()=>toast('ok','Code copié',d.t),fail)}catch(e){fail()}},
+ copy:d=>{const fail=()=>toast('warn','Copie bloquée par ce navigateur',`Sélectionnez le code ${d.t} pour le copier.`);try{navigator.clipboard.writeText(d.t).then(()=>toast('ok','Code copié',d.t),fail)}catch(e){fail()}},
  reset:()=>dialog({title:'Recharger le jeu d’exemple ?',text:'Toutes les données actuelles seront remplacées pour tous les utilisateurs. Le journal d’audit est conservé.',submit:'Recharger',danger:true,onSubmit:async()=>{try{await api('/api/admin/reset-demo',{})}catch(x){return{_:x.message}}det=null;Object.keys(flt).forEach(k=>delete flt[k]);await reload();toast('ok','Jeu d’exemple rechargé','');return null}}),
  umenu:()=>toggleUmenu(),pw:()=>{closeUmenu();pwForm()},logout:async()=>{closeUmenu();try{await api('/api/logout',{})}catch(e){}ME=null;location.hash='';location.reload()},
  unew:()=>userForm(null),uedit:d=>{const u=USERS.find(x=>x.id===d.id);if(u)userForm(u)}
