@@ -1,0 +1,76 @@
+# Parc & Actifs RDC
+
+Application web de gestion de flotte et d'actifs pour une organisation humanitaire en RDC : véhicules, demandes de mouvement (validation, départ, retour), carnet de bord, carburant, maintenance, incidents, registre d'actifs avec QR, inventaire physique, journal d'audit. Comptes utilisateurs par rôle.
+
+## Architecture
+
+```
+Navigateur (SPA, public/index.html)
+   │  HTTPS, cookie de session httpOnly
+   ▼
+Node.js 20 + Express (server/)
+   ├─ /api/login, /api/logout, /api/password    authentification (bcrypt + JWT en cookie)
+   ├─ /api/bootstrap                            toutes les données + droits du rôle
+   ├─ /api/sync                                 point d'écriture unique, transactionnel
+   ├─ /api/users, /api/admin/reset-demo         administration
+   └─ fichiers statiques de l'application
+   │
+   ▼
+PostgreSQL
+   ├─ users     comptes, rôle, mot de passe haché
+   ├─ records   une ligne par enregistrement métier (entity, id, data JSONB)
+   └─ audit     journal en ajout seul (qui, quoi, quand)
+```
+
+- **Écriture** : le client envoie les enregistrements modifiés à `/api/sync`. Le serveur vérifie les droits du rôle pour chacun et écrit tout dans une seule transaction (tout passe ou rien). En cas de refus, le client affiche le motif et recharge l'état du serveur.
+- **Numérotation** : les références `MVT-0000` et étiquettes `AST-0000` sont garanties uniques par le serveur (index unique).
+- **Partage** : chaque poste se resynchronise toutes les 30 secondes.
+- **Stockage JSONB** : souple pour la phase de validation avec Tearfund. Quand le modèle sera stabilisé, chaque entité pourra passer dans sa propre table typée sans changer l'API.
+
+## Rôles
+
+| Rôle | Droits |
+|---|---|
+| Administrateur | Tout, gestion des utilisateurs et des données |
+| Logistique | Flotte, actifs, validations des mouvements, paramètres |
+| Finance | Lecture de tout, gestion des grants, correction des pleins |
+| Chauffeur | Départ et arrivée des missions, trajets, pleins, incidents |
+| Demandeur | Demandes de mouvement, déclarations d'incident |
+| Lecture seule | Consultation (auditeur, direction) |
+
+La matrice est dans `server/perms.js`. Le serveur l'applique à chaque écriture ; l'interface masque les boutons non autorisés.
+
+## Variables d'environnement
+
+| Variable | Rôle |
+|---|---|
+| `DATABASE_URL` | Connexion PostgreSQL (fournie par Railway) |
+| `JWT_SECRET` | Clé de signature des sessions (longue chaîne aléatoire) |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | Premier administrateur, créé si aucun compte n'existe |
+| `DEMO_PASSWORD` | Facultatif : crée un compte de démonstration par rôle (`logistique@demo.local`, `chauffeur@demo.local`…) |
+| `SEED_DEMO` | `false` pour démarrer sans données d'exemple |
+| `TZ` | Fuseau horaire, par exemple `Africa/Lubumbashi` |
+| `NODE_ENV` | `production` en ligne (cookie sécurisé) |
+
+## Lancer en local
+
+```bash
+npm install
+DATABASE_URL=postgres://user:pass@localhost:5432/fleet \
+ADMIN_EMAIL=admin@example.org ADMIN_PASSWORD=motdepasse123 \
+npm run dev
+```
+
+Puis ouvrir http://localhost:3000.
+
+## Déploiement Railway
+
+1. Un service PostgreSQL et un service relié à ce dépôt.
+2. Sur le service web : `DATABASE_URL=${{Postgres.DATABASE_URL}}`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `NODE_ENV=production`, `TZ=Africa/Lubumbashi`.
+3. Générer un domaine public. Le contrôle de santé est `/healthz`.
+
+## Prochaines étapes prévues
+
+- Application mobile hors-ligne pour les chauffeurs et l'inventaire (synchronisation différée).
+- Règles par bailleur (seuils, fréquence d'inventaire, cession) paramétrables.
+- Tables typées par entité et exports Excel/PDF pour les bailleurs.

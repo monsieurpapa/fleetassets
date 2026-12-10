@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parc et actifs RDC</title>
+<meta name="claude:search" content="Prototype d’application de gestion de flotte et d’actifs pour une organisation humanitaire. On y gère véhicules, demandes de mouvement avec check-in et check-out, carnet de bord, carburant, maintenance, incidents, registre d’actifs avec étiquettes QR et inventaire physique. Logiciel métier en français avec barre latérale, fil d’Ariane, alertes et notifications.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool for a logistics team: calm, exact, fast to scan
+   IDEA a dispatcher's board: each vehicle a bay with a status lamp, each asset a tagged card with a logbook
+   PICTURE the dispatch board on the home screen: fleet status strip + one bay per vehicle
+   COLOUR aluminium ground, black rail, white panels, orange #ff4f00 pointer; green/blue/amber/red lamps
+   TYPE Geist 600 titles + Geist text
+   LAYOUT rail + sticky top bar with breadcrumbs; content to 1240px; phone: rail becomes a drawer, tables stack */
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#121315);--panel:light-dark(#ffffff,#1c1e21);--soft:light-dark(#f3f4f5,#25282c);--ink:light-dark(#111214,#ecedef);--mut:light-dark(#5a5f68,#9ba1a9);--line:light-dark(#d5d7db,#30333a);--acc:#ff4f00;--acc-t:light-dark(#c23a00,#ff8148);--ok:light-dark(#157a3a,#4cc47a);--info:light-dark(#1d5bbf,#7fa9ff);--warn:light-dark(#9a5c00,#f2b544);--bad:light-dark(#c02a1e,#ff6d60);--rail:#101113}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+.app{display:grid;grid-template-columns:252px minmax(0,1fr);min-height:100%}
+.rail{background:var(--rail);color:#d6d8dc;position:sticky;top:0;height:100vh;height:100dvh;overflow:auto;padding:18px 12px;display:flex;flex-direction:column;gap:18px}
+.brand{display:flex;gap:12px;align-items:center;padding:4px 8px}
+.brand svg{flex:none}
+.brand b{display:block;color:#fff;font-size:17px;font-weight:600;letter-spacing:-.01em}
+.brand span{font-size:13px;color:#9a9ea6}
+.nav h3{font-size:13px;font-weight:500;color:#8a8e96;margin:14px 12px 6px}
+.nav button{display:flex;gap:12px;align-items:center;width:100%;min-height:42px;padding:8px 12px;border:0;background:none;border-radius:8px;cursor:pointer;color:#cfd2d7;text-align:left;font-size:15px}
+.nav button:hover{background:#1d1f23;color:#fff}
+.nav button[aria-current=page]{background:#24272c;color:#fff}
+.nav button[aria-current=page] svg{color:var(--acc)}
+.nav .bdg{margin-left:auto;min-width:22px;height:22px;padding:0 7px;border-radius:99px;background:var(--acc);color:#111;font-size:12.5px;font-weight:600;display:grid;place-items:center}
+.rail .foot{margin-top:auto;font-size:13px;color:#8a8e96;padding:0 12px}
+.scrim{display:none}
+
+.top{position:sticky;top:0;z-index:8;display:flex;align-items:center;gap:12px;padding:10px max(3vw,16px);background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.ib.menu{display:none}
+.crumbs{flex:1}
+.crumbs ol{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;list-style:none;margin:0;padding:0;font-size:14px}
+.crumbs li{display:flex;align-items:center;gap:6px}
+.crumbs li+li::before{content:"/";color:var(--mut)}
+.crumbs .cb{border:0;background:none;padding:6px 4px;border-radius:6px;cursor:pointer;color:var(--mut);display:inline-flex;gap:6px;align-items:center}
+.crumbs .cb:hover{color:var(--ink);text-decoration:underline}
+.crumbs .grp{color:var(--mut)}
+.crumbs [aria-current]{font-weight:600}
+.tr{display:flex;align-items:center;gap:10px;position:relative}
+.ib{width:44px;height:44px;display:inline-grid;place-items:center;border-radius:8px;border:1px solid transparent;background:none;cursor:pointer;color:var(--ink);position:relative;flex:none}
+.ib:hover{background:var(--soft);border-color:var(--line)}
+.bell .dot{position:absolute;top:6px;right:6px;min-width:18px;height:18px;border-radius:99px;background:var(--acc);color:#111;font-size:11.5px;font-weight:700;display:grid;place-items:center;padding:0 5px}
+.bell .dot:empty{display:none}
+.me{display:flex;align-items:center;gap:8px;font-size:14px}
+.av{width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:600;font-size:13px}
+.pop{position:absolute;right:max(3vw,16px);top:62px;width:min(400px,calc(100vw - 32px));max-height:min(70vh,560px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.18);padding:14px;z-index:12}
+.pop h2{font-size:16px;margin:2px 4px 10px}
+
+.view{padding:26px max(3vw,16px) 72px;max-width:1240px}
+h1{font-size:clamp(28px,3.1vw,38px);line-height:1.08;letter-spacing:-.02em;margin:0;font-weight:600;text-wrap:balance}
+h2{font-size:17px;font-weight:600;margin:0 0 12px;letter-spacing:-.01em}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 20px;margin-bottom:20px}
+.sub{color:var(--mut);margin:6px 0 0;font-size:15px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-weight:500;font-size:15px;display:inline-flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--mut)}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.pri:hover{background:color-mix(in srgb,var(--ink) 85%,var(--acc))}
+.btn.dng{color:var(--bad)}
+.btn.dngf{background:var(--bad);border-color:var(--bad);color:#fff}
+.btn.ghost{border-color:transparent;background:none;padding:0 8px;color:var(--mut)}
+.lnk{border:0;background:none;padding:0;color:var(--acc-t);font-weight:500;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+.panel.flush{padding:0;overflow:hidden}
+.mut{color:var(--mut)}
+.bad-t{color:var(--bad);font-weight:600}
+.ok{color:var(--ok)}.info{color:var(--info)}.warn{color:var(--warn)}.bad{color:var(--bad)}.mu{color:var(--mut)}
+.st{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;padding:3px 10px;border-radius:99px;white-space:nowrap;background:color-mix(in srgb,currentColor 12%,transparent)}
+.st::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.lamp{width:10px;height:10px;border-radius:50%;background:currentColor;flex:none;box-shadow:0 0 0 3px color-mix(in srgb,currentColor 20%,transparent)}
+
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px;border-bottom:1px solid var(--line)}
+.srch{position:relative;flex:1 1 240px}
+.srch svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--mut)}
+.srch input{padding-left:40px}
+.cnt{color:var(--mut);font-size:14px;margin-left:auto}
+input,select,textarea{width:100%;min-height:44px;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+textarea{min-height:88px;resize:vertical}
+.fsel{flex:0 1 220px}
+.tw{overflow-x:auto}
+.tbl{width:100%;border-collapse:collapse;font-size:15px}
+.tbl th{font-weight:500;color:var(--mut);text-align:left;font-size:13px;padding:0 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:12px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tbl tbody tr{cursor:pointer}
+.tbl tbody tr:hover{background:var(--soft)}
+.tbl tbody tr:last-child td{border-bottom:0}
+.sb{border:0;background:none;padding:10px 4px;color:inherit;cursor:pointer;font-weight:500}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbl th.num .sb{width:100%;text-align:right}
+.ra{text-align:right;white-space:nowrap;width:1%}
+.ra .ib{width:38px;height:38px}
+.empty{display:grid;justify-items:center;text-align:center;gap:6px;padding:44px 16px;color:var(--mut)}
+.empty b{color:var(--ink);font-size:17px}
+.empty p{margin:0 0 8px}
+
+.board .bh{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:baseline}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mut)}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.legend b{color:var(--ink)}
+.strip{display:flex;height:14px;border-radius:99px;overflow:hidden;gap:3px;margin:12px 0 16px}
+.strip i{background:currentColor}
+.bays{display:grid;grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:10px}
+.bay{display:grid;gap:2px;text-align:left;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--soft);cursor:pointer;position:relative}
+.bay:hover{border-color:var(--mut)}
+.bay b{font-size:17px;letter-spacing:.01em;font-variant-numeric:tabular-nums}
+.bay .lamp{position:absolute;top:16px;right:14px}
+.bay .bs{font-size:13px;font-weight:600;margin-top:6px}
+.bay span{font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(10.5em,1fr));gap:10px;margin:14px 0}
+.kpi{display:grid;gap:2px;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+button.kpi{cursor:pointer}
+button.kpi:hover{border-color:var(--mut)}
+.kpi b{font-size:clamp(26px,2.6vw,32px);font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}
+.kpi span{color:var(--mut);font-size:14px}
+.kpi em{font-style:normal;color:var(--bad);font-size:13px;font-weight:600}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.list{list-style:none;margin:0;padding:0}
+.list li+li{border-top:1px solid var(--line)}
+.row{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:0;background:none;padding:11px 4px;cursor:pointer;border-radius:8px}
+.row:hover{background:var(--soft)}
+.row div{flex:1;display:grid}
+.row div span{font-size:14px;color:var(--mut)}
+.row .r{font-size:14px;white-space:nowrap;color:var(--mut)}
+.row svg{color:var(--mut);flex:none}
+.bars{display:grid;gap:10px;margin-top:8px}
+.bar-r{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4.5em;gap:12px;align-items:center;font-size:14px}
+.trk{position:relative;height:12px;background:var(--soft);border-radius:99px}
+.trk i{position:absolute;inset:0 auto 0 0;border-radius:99px;background:var(--ink)}
+.trk i.bad{background:var(--bad)}
+.trk u{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--acc)}
+.prog{height:10px;background:var(--soft);border-radius:99px;overflow:hidden}
+.prog i{display:block;height:100%;border-radius:99px;background:currentColor}
+
+.det{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px;align-items:start}
+.col{display:grid;gap:14px}
+.kv{display:grid;grid-template-columns:minmax(8em,max-content) minmax(0,1fr);gap:10px 18px;margin:0;font-size:15px}
+.kv dt{color:var(--mut)}
+.kv dd{margin:0;overflow-wrap:anywhere}
+.docs{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.docs li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;align-items:center;font-size:15px}
+.docs .r{display:flex;gap:8px;align-items:center;color:var(--mut);font-size:14px}
+.big{font-size:34px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.steps{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;padding:0}
+.steps li{display:flex;align-items:center;gap:8px;padding:8px 14px 8px 8px;border-radius:99px;background:var(--panel);border:1px solid var(--line);font-size:14px;color:var(--mut)}
+.steps li span{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--soft);font-weight:600;font-size:13px}
+.steps li.done{color:var(--ink)}
+.steps li.done span{background:var(--ok);color:#fff}
+.steps li.cur{color:var(--ink);border-color:var(--ink);font-weight:600}
+.steps li.cur span{background:var(--acc);color:#111}
+.banner{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:10px;margin-bottom:14px;background:color-mix(in srgb,currentColor 10%,var(--panel));border:1px solid color-mix(in srgb,currentColor 35%,transparent)}
+.banner div{display:grid;color:var(--ink)}
+.banner span{font-size:15px}
+.qrbox{display:grid;justify-items:center;gap:8px}
+.qr{background:#fff;padding:12px;border-radius:8px;line-height:0;min-height:164px;min-width:164px;display:grid;place-items:center}
+.qr img,.qr canvas{width:140px;height:140px}
+.qrf{color:#111;font-weight:700;font-size:18px;line-height:1.2}
+.tag{font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.vlist{display:grid;gap:8px}
+.vlist .btn{justify-content:flex-start;width:100%}
+.tl{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.tl li{display:grid;grid-template-columns:7em minmax(0,1fr);gap:14px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.tl li:first-child{border-top:0}
+.tl time{color:var(--mut);font-size:14px;white-space:nowrap}
+.tl span{color:var(--mut);display:block;font-size:14px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.tabs button{min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:500}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sec{margin-top:14px}
+.sec .bh{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.sec .bh h2{margin:0}
+.note{font-size:13.5px;color:var(--mut);margin:14px 0 0}
+
+.modal{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(8,9,10,.5);padding:16px;animation:fade .15s ease-out}
+.modal[hidden]{display:none}
+.dlg{background:var(--panel);border:1px solid var(--line);border-radius:14px;width:min(680px,100%);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;overflow:hidden}
+.dlg header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 14px 14px 20px;border-bottom:1px solid var(--line)}
+.dlg header h2{margin:0;font-size:18px}
+.dlg form{display:flex;flex-direction:column;min-height:0}
+.dlg .bd{overflow:auto;padding:18px 20px}
+.dtext{margin:0 0 4px;font-size:15px}
+.fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
+.fld.full{grid-column:1/-1}
+.fld label{display:block;font-size:14px;font-weight:500;margin-bottom:6px}
+.fld .u{color:var(--mut);font-weight:400}
+.rq{color:var(--bad)}
+.fld.err input,.fld.err select,.fld.err textarea{border-color:var(--bad)}
+.em{color:var(--bad);font-size:13px;margin-top:4px}
+.em:empty{display:none}
+.dlg footer{display:flex;justify-content:flex-end;gap:8px;padding:14px 20px;border-top:1px solid var(--line);background:var(--soft)}
+
+.login{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:var(--rail);padding:16px}
+.login[hidden]{display:none}
+.lcard{background:var(--panel);color:var(--ink);border-radius:14px;padding:28px;width:min(420px,100%);display:grid;gap:14px}
+.lcard .brand{padding:0}
+.lcard .brand b{color:var(--ink)}
+.lcard .brand span{color:var(--mut)}
+.lcard h1{font-size:30px;margin-top:6px}
+.lcard .btn{justify-content:center}
+button.me{border:0;background:none;cursor:pointer;padding:4px 8px 4px 4px;border-radius:10px;text-align:left}
+button.me:hover{background:var(--soft)}
+.mn{display:grid;line-height:1.25}
+.mn b{font-weight:600;font-size:14px}
+.mn span{color:var(--mut);font-size:13px}
+.umenu{width:min(300px,calc(100vw - 32px))}
+.umenu .who{padding:4px 4px 12px;border-bottom:1px solid var(--line);margin-bottom:8px;display:grid}
+.umenu .who span{color:var(--mut);font-size:14px;overflow-wrap:anywhere}
+.umenu .btn{width:100%;justify-content:flex-start;border-color:transparent}
+#dlg-err{margin-top:12px;font-size:14px}
+#toasts{position:fixed;right:16px;bottom:16px;z-index:40;display:grid;gap:8px;width:min(390px,calc(100% - 32px))}
+.toast{display:flex;gap:12px;align-items:flex-start;background:#16171a;color:#f1f2f4;border-radius:10px;padding:12px 8px 12px 14px;box-shadow:0 10px 28px rgba(0,0,0,.28);animation:tin .2s ease-out;border:1px solid #2a2c31}
+.toast.out{opacity:0;transform:translateY(6px);transition:all .18s}
+.toast .ti{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;margin-top:1px}
+.toast.ok .ti{background:#1f7a43}.toast.del .ti{background:#5a2a25}.toast.warn .ti{background:#7a5200}
+.toast .tb{flex:1;display:grid;font-size:14.5px}
+.toast .tb span{color:#b4b8bf;font-size:13.5px}
+.toast .ta{border:0;background:none;color:#ff8a52;font-weight:600;cursor:pointer;padding:4px 8px;min-height:36px}
+.toast .tx{border:0;background:none;color:#9a9ea6;cursor:pointer;width:32px;height:32px;display:grid;place-items:center;border-radius:6px}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}}
+@keyframes fade{from{opacity:0}}
+
+@media(max-width:900px){
+.app{grid-template-columns:minmax(0,1fr)}
+.rail{position:fixed;inset:0 auto 0 0;width:272px;z-index:25;transform:translateX(-102%);transition:transform .2s ease}
+.rail.open{transform:none}
+.scrim.open{display:block;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:24}
+.ib.menu{display:inline-grid}
+.mn{display:none}
+.det,.two{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:600px){
+.view{padding-top:18px}
+.fg{grid-template-columns:minmax(0,1fr)}
+.modal{place-items:end stretch;padding:0}
+.dlg{border-radius:14px 14px 0 0;width:100%;max-height:92dvh}
+.head .acts{width:100%}
+.head .acts .btn{flex:1 1 auto;justify-content:center}
+.tbl{font-size:14px}
+.stack thead{display:none}
+.stack tr{display:grid;padding:10px 12px;border-bottom:1px solid var(--line)}
+.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}
+.stack td::before{content:attr(data-l);color:var(--mut);text-align:left;font-size:13px}
+.stack td.ra{width:auto;justify-content:flex-end}
+.crumbs ol{font-size:13px}
+.bar-r{grid-template-columns:6em minmax(0,1fr) 3.6em}
+.tl li{grid-template-columns:minmax(0,1fr);gap:2px}
+.kv{grid-template-columns:minmax(0,1fr);gap:2px}
+.kv dd{margin-bottom:8px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="rail" id="rail" aria-label="Menu">
+    <div class="brand">
+      <svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="9" fill="#ff4f00"/><path d="M9 26h20M12 26l3-11h8l3 11" fill="none" stroke="#111" stroke-width="2.6" stroke-linejoin="round"/><circle cx="19" cy="11" r="2.4" fill="#111"/></svg>
+      <div><b>Parc &amp; Actifs</b><span>RDC · prototype v1</span></div>
+    </div>
+    <nav class="nav" id="nav" aria-label="Navigation principale"></nav>
+    <p class="foot" id="foot"></p>
+  </aside>
+  <div class="scrim" id="scrim" data-act="menu"></div>
+  <div class="main">
+    <header class="top">
+      <button class="ib menu" data-act="menu" aria-label="Ouvrir le menu" aria-controls="rail" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <nav class="crumbs" aria-label="Fil d’Ariane"><ol id="crumbs"></ol></nav>
+      <div class="tr">
+        <button class="ib bell" id="bell" data-act="bell" aria-label="Alertes" aria-expanded="false" aria-controls="pop"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg><span class="dot" id="bell-n"></span></button>
+        <button class="me" id="me" data-act="umenu" aria-expanded="false" aria-controls="umenu"><span class="av" id="me-av" aria-hidden="true"></span><span class="mn"><b id="me-n"></b><span id="me-r"></span></span></button>
+      </div>
+      <div class="pop" id="pop" hidden></div>
+      <div class="pop umenu" id="umenu" hidden></div>
+    </header>
+    <main class="view" id="view"><p class="mut">Chargement…</p></main>
+  </div>
+</div>
+<div class="modal" id="modal" hidden></div>
+<div class="login" id="login" hidden>
+  <form class="lcard" id="login-f" novalidate>
+    <div class="brand"><svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="9" fill="#ff4f00"/><path d="M9 26h20M12 26l3-11h8l3 11" fill="none" stroke="#111" stroke-width="2.6" stroke-linejoin="round"/><circle cx="19" cy="11" r="2.4" fill="#111"/></svg><div><b>Parc &amp; Actifs</b><span>Flotte et actifs · RDC</span></div></div>
+    <h1>Connexion</h1>
+    <div class="fld"><label for="l-email">Adresse e-mail</label><input id="l-email" type="email" autocomplete="username" required></div>
+    <div class="fld"><label for="l-pw">Mot de passe</label><input id="l-pw" type="password" autocomplete="current-password" required></div>
+    <div class="em" id="l-err" role="alert"></div>
+    <button class="btn pri" type="submit">Se connecter</button>
+    <p class="note" style="margin:0">Accès réservé au personnel. Demandez un compte à votre administrateur.</p>
+  </form>
+</div>
+<div id="toasts" aria-live="polite"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+/* ---------- utilitaires ---------- */
+const $=s=>document.querySelector(s);
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const dayOff=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
+const dtOff=(n,h,m=0)=>{const d=new Date();d.setDate(d.getDate()+n);return `${ymd(d)}T${pad(h)}:${pad(m)}`};
+const nowLocal=()=>{const d=new Date();return `${ymd(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const parseD=s=>{if(!s)return null;if(/(Z|[+-]\d\d:\d\d)$/.test(String(s))){const z=new Date(s);return isNaN(z)?null:z}const p=String(s).slice(0,10).split('-').map(Number);if(p.length<3||p.some(isNaN))return null;const d=new Date(p[0],p[1]-1,p[2]);if(String(s).length>10){const t=String(s).slice(11,16).split(':').map(Number);d.setHours(t[0]||0,t[1]||0)}return d};
+const daysTo=s=>{const d=parseD(s);if(!d)return null;const t=new Date();t.setHours(0,0,0,0);d.setHours(0,0,0,0);return Math.round((d-t)/864e5)};
+const MOIS=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+const fD=s=>{const d=parseD(s);return d?`${d.getDate()} ${MOIS[d.getMonth()]} ${d.getFullYear()}`:'—'};
+const fDT=s=>{const d=parseD(s);return d?`${d.getDate()} ${MOIS[d.getMonth()]} · ${pad(d.getHours())}:${pad(d.getMinutes())}`:'—'};
+const fN=(n,dec=0)=>n===''||n==null||isNaN(n)?'—':new Intl.NumberFormat('fr-FR',{maximumFractionDigits:dec,minimumFractionDigits:dec}).format(+n);
+const usd=n=>n===''||n==null||isNaN(n)?'—':`${fN(n,0)} $`;
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const strip=s=>String(s).replace(/<[^>]*>/g,' ');
+let seq=1;
+const uid=p=>p+Date.now().toString(36)+(seq++).toString(36);
+
+const ic=p=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const I={
+ dash:ic('<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>'),
+ car:ic('<path d="M3 13l2-5.5A2 2 0 0 1 6.9 6h10.2a2 2 0 0 1 1.9 1.5L21 13v4a1 1 0 0 1-1 1h-1M5 18H4a1 1 0 0 1-1-1v-4h18M9 18h6"/><circle cx="7" cy="17.5" r="2"/><circle cx="17" cy="17.5" r="2"/>'),
+ user:ic('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'),
+ route:ic('<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H16"/>'),
+ book:ic('<path d="M4 4h11a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3z"/><path d="M4 17a3 3 0 0 1 3-3h11"/>'),
+ fuel:ic('<path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M4 10h10"/><path d="M14 8l3 3v6a2 2 0 0 0 4 0V9l-3-3"/>'),
+ wrench:ic('<path d="M15 4a5 5 0 0 0-4.6 6.9L3 18.3 5.7 21l7.4-7.4A5 5 0 0 0 20 9l-3 1-3-3 1-3z"/>'),
+ alert:ic('<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>'),
+ box:ic('<path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8"/>'),
+ clip:ic('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 12l2 2 4-4M9 17h6"/>'),
+ cog:ic('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>'),
+ log:ic('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'),
+ plus:ic('<path d="M12 5v14M5 12h14"/>'),
+ edit:ic('<path d="M4 20h4L19 9l-4-4L4 16z"/>'),
+ trash:ic('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'),
+ x:ic('<path d="M6 6l12 12M18 6L6 18"/>'),
+ check:ic('<path d="M5 12l5 5L20 7"/>'),
+ search:ic('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'),
+ back:ic('<path d="M15 18l-6-6 6-6"/>'),
+ chev:ic('<path d="M9 6l6 6-6 6"/>'),
+ home:ic('<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'),
+ move:ic('<path d="M4 12h14M14 6l6 6-6 6"/>'),
+ hand:ic('<path d="M7 11V6a2 2 0 0 1 4 0v5M11 10V4a2 2 0 0 1 4 0v6M15 10V6a2 2 0 0 1 4 0v8a7 7 0 0 1-7 7h-1a7 7 0 0 1-6-3.4L3 14a2 2 0 0 1 3.4-2L7 13"/>'),
+ out:ic('<path d="M14 3h7v7M21 3l-9 9M5 5h5M5 5v14h14v-5"/>')
+};
+
+/* ---------- état partagé (serveur) ---------- */
+const ENT=['vehicles','drivers','movements','trips','fuel','maint','incidents','assets','grants','sites','staff'];
+let S=Object.fromEntries(ENT.map(e=>[e,[]]));S.audit=[];
+let ME=null,P={},ROLES={},RHELP={},VALID=['admin','logistique'];
+let base={},pendAudit=[],inflight=0,chain=Promise.resolve(),lastData='',lastAudit='';
+const can=(e,op)=>!!(P[e]&&P[e][op]);
+const full=e=>!!(P[e]&&P[e].u===1);
+const isLog=()=>!!ME&&VALID.includes(ME.role);
+const isAdmin=()=>!!ME&&ME.role==='admin';
+const snap=()=>{ENT.forEach(e=>{base[e]=new Map(S[e].map(r=>[r.id,JSON.stringify(r)]))})};
+async function api(url,body,method){
+ let r;try{r=await fetch(url,{method:method||(body?'POST':'GET'),headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'same-origin'})}catch(e){throw new Error('Serveur injoignable. Vérifiez la connexion.')}
+ let j={};try{j=await r.json()}catch(e){}
+ if(r.status===401&&url!=='/api/login'){const had=!!ME;ME=null;showLogin(had?(j.error||''):'');throw new Error(j.error||'Session expirée.')}
+ if(!r.ok)throw new Error(j.error||`Erreur ${r.status}`);return j}
+function nextCode(e,f,p){const n=S[e].reduce((m,r)=>{const x=parseInt(String(r[f]||'').replace(p,''),10);return isNaN(x)?m:Math.max(m,x)},0);return p+String(n+1).padStart(4,'0')}
+function persist(){
+ const ups=[],dels=[];
+ ENT.forEach(e=>{const seen=new Set();S[e].forEach(r=>{seen.add(r.id);if(base[e].get(r.id)!==JSON.stringify(r))ups.push({e,r})});base[e].forEach((_,id)=>{if(!seen.has(id))dels.push({e,id})})});
+ const audit=pendAudit;pendAudit=[];
+ if(!ups.length&&!dels.length&&!audit.length)return;
+ snap();inflight++;
+ chain=chain.then(()=>api('/api/sync',{upserts:ups,deletes:dels,audit})).then(res=>{let changed=false;(res.saved||[]).forEach(({e,r})=>{const i=S[e].findIndex(x=>x.id===r.id),j=JSON.stringify(r);if(i>=0&&JSON.stringify(S[e][i])!==j){S[e][i]=r;changed=true}base[e].set(r.id,j)});if(changed&&$('#modal').hidden)render()})
+  .catch(err=>{if(ME){toast('warn','Enregistrement refusé',err.message);return reload().catch(()=>{})}})
+  .finally(()=>{inflight--})}
+function applyBoot(b){ME=b.me;P=b.perms||{};ROLES=b.roles||{};RHELP=b.roleHelp||{};VALID=b.validators||VALID;ENT.forEach(e=>{S[e]=(b.data&&b.data[e])||[]});S.audit=b.audit||[];lastData=JSON.stringify(b.data);lastAudit=JSON.stringify(S.audit[0]||null);snap();paintMe()}
+async function reload(){const b=await api('/api/bootstrap');applyBoot(b);render()}
+function paintMe(){if(!ME)return;$('#me-av').textContent=ME.nom.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();$('#me-n').textContent=ME.nom;$('#me-r').textContent=ROLES[ME.role]||ME.role;$('#foot').textContent='Données partagées avec toute l’équipe, mises à jour automatiquement.'}
+function showLogin(msg){closeDlg();$('#login').hidden=false;$('#l-err').textContent=msg||'';setTimeout(()=>$('#l-email').focus(),50)}
+
+/* ---------- références et formats ---------- */
+const R={
+ sites:()=>S.sites.map(s=>[s.id,s.nom]),
+ grants:()=>S.grants.map(g=>[g.id,`${g.code} · ${g.bailleur}`]),
+ staff:()=>S.staff.map(p=>[p.id,p.nom]),
+ drivers:()=>S.drivers.filter(d=>d.statut!=='Inactif').map(p=>[p.id,p.nom]),
+ vehicles:()=>S.vehicles.map(v=>[v.id,`${v.immat} · ${v.modele}`]),
+ assets:()=>S.assets.map(a=>[a.id,`${a.tag} · ${a.nom}`])
+};
+const find=(k,id)=>S[k].find(x=>x.id===id);
+const veh=id=>find('vehicles',id);
+const vLab=id=>veh(id)?.immat||'';
+const nm=(k,id)=>{const r=id&&find(k,id);return r?(r.nom||r.code||r.immat||r.tag||''):''};
+const dash='<span class="mut">—</span>';
+const TONE={ok:['Disponible','Terminé','Clôturé','En service','Bon','Indemnisé','Actif','Valide'],info:['En mission','En route','Approuvé','En cours','En enquête','En stock','Déclaré'],warn:['Demandé','Planifié','Ouvert','En maintenance','En cession','Moyen','Mineure'],bad:['Hors service','Rejeté','Perdu','Volé','Majeure','Critique','Mauvais','En retard']};
+const tone=v=>{for(const k in TONE)if(TONE[k].includes(v))return k;return 'mu'};
+const pill=v=>v?`<span class="st ${tone(v)}">${esc(v)}</span>`:dash;
+const isLate=m=>m.statut==='En route'&&parseD(m.retour)<new Date();
+const conso=f=>{const prev=S.fuel.filter(x=>x.vehicule===f.vehicule&&+x.km<+f.km).sort((a,b)=>b.km-a.km)[0];if(!prev)return null;const d=f.km-prev.km;return d>0?f.litres/d*100:null};
+const anom=f=>{const c=conso(f),v=veh(f.vehicule);return !!(c&&v&&v.consoRef&&c>v.consoRef*1.2)};
+const needVerif=a=>['En service','En stock'].includes(a.statut)&&(!a.verifie||daysTo(a.verifie)< -365);
+const docDue=d=>d==null?'':d<0?`<span class="st bad">Expiré · ${-d} j</span>`:d<=30?`<span class="st warn">${d} j restants</span>`:`<span class="st ok">Valide</span>`;
+
+/* ---------- entités ---------- */
+const E={
+ vehicles:{n:'Véhicule',nw:'Nouveau véhicule',route:'vehicules',status:'statut',desc:'Registre du parc : documents, kilométrage et statut de chaque véhicule et moto.',
+  title:r=>r.immat,sub:r=>`${esc(r.marque)} ${esc(r.modele)} · ${esc(r.type)} · ${esc(nm('sites',r.site))}`,
+  fields:[
+   {k:'immat',l:'Immatriculation',t:'text',req:1},{k:'type',l:'Type',t:'select',o:['4x4 station wagon','Pick-up','Minibus','Camion','Moto'],req:1},
+   {k:'marque',l:'Marque',t:'text',req:1},{k:'modele',l:'Modèle',t:'text',req:1},
+   {k:'annee',l:'Année',t:'number',min:1990},{k:'chassis',l:'N° de châssis (VIN)',t:'text'},
+   {k:'site',l:'Site',t:'select',o:'sites',req:1},{k:'grant',l:'Financé par',t:'select',o:'grants',req:1},
+   {k:'statut',l:'Statut',t:'select',o:['Disponible','En mission','En maintenance','Hors service'],req:1,def:'Disponible'},{k:'km',l:'Kilométrage actuel',t:'number',unit:'km',req:1,min:0},
+   {k:'consoRef',l:'Consommation de référence',t:'number',unit:'L/100 km',min:0,step:'0.1'},{k:'intervalle',l:'Intervalle d’entretien',t:'number',unit:'km',min:0,def:5000},
+   {k:'dernierService',l:'Km au dernier entretien',t:'number',unit:'km',min:0},{k:'assurance',l:'Assurance valable jusqu’au',t:'date',req:1},
+   {k:'controle',l:'Contrôle technique jusqu’au',t:'date'},{k:'vignette',l:'Vignette jusqu’au',t:'date'}],
+  cols:[{l:'Immatriculation',v:r=>`<b class="tag">${esc(r.immat)}</b>`,s:r=>r.immat},{l:'Modèle',v:r=>esc(`${r.marque} ${r.modele}`)},{l:'Type',v:r=>esc(r.type)},{l:'Site',v:r=>esc(nm('sites',r.site))},{l:'Kilométrage',v:r=>`${fN(r.km)} km`,n:1,s:r=>+r.km},{l:'Statut',v:r=>pill(r.statut),s:r=>r.statut}],
+  validate:(v,r)=>{const e={};if(S.vehicles.some(x=>x.immat.toLowerCase()===String(v.immat).toLowerCase()&&(!r||x.id!==r.id)))e.immat='Cette immatriculation existe déjà.';return e}},
+ drivers:{n:'Chauffeur',nw:'Nouveau chauffeur',route:'chauffeurs',status:'statut',desc:'Chauffeurs, permis et dates d’expiration.',
+  title:r=>r.nom,sub:r=>`Chauffeur · ${esc(nm('sites',r.site))}`,
+  fields:[{k:'nom',l:'Nom complet',t:'text',req:1},{k:'tel',l:'Téléphone',t:'text'},{k:'site',l:'Site',t:'select',o:'sites',req:1},{k:'permis',l:'N° de permis',t:'text',req:1},{k:'permisExp',l:'Permis valable jusqu’au',t:'date',req:1},{k:'statut',l:'Statut',t:'select',o:['Actif','Inactif'],req:1,def:'Actif'}],
+  cols:[{l:'Nom',v:r=>`<b>${esc(r.nom)}</b>`,s:r=>r.nom},{l:'Site',v:r=>esc(nm('sites',r.site))},{l:'Téléphone',v:r=>`<span class="num">${esc(r.tel)||'—'}</span>`},{l:'Permis jusqu’au',v:r=>`${fD(r.permisExp)} ${daysTo(r.permisExp)<=30?docDue(daysTo(r.permisExp)):''}`,s:r=>r.permisExp},{l:'Statut',v:r=>pill(r.statut)}]},
+ movements:{n:'Demande de mouvement',nw:'Nouvelle demande',f:1,route:'mouvements',status:'statut',desc:'Demandes de véhicule, validation, départ et retour suivis par la logistique et la sécurité.',
+  title:r=>r.ref||'Demande',sub:r=>`${esc(r.objet)} · ${esc(r.destination)}`,
+  fields:[{k:'demandeur',l:'Demandeur',t:'select',o:'staff',req:1},{k:'grant',l:'Code grant',t:'select',o:'grants',req:1},{k:'objet',l:'Objet de la mission',t:'text',req:1},{k:'destination',l:'Destination',t:'text',req:1},{k:'depart',l:'Départ prévu',t:'datetime',req:1},{k:'retour',l:'Retour prévu',t:'datetime',req:1},{k:'passagers',l:'Passagers',t:'number',min:0,def:1},{k:'note',l:'Remarques',t:'textarea',w:1}],
+  cols:[{l:'Réf.',v:r=>`<b class="tag">${esc(r.ref)}</b>`,s:r=>r.ref},{l:'Objet',v:r=>esc(r.objet)},{l:'Destination',v:r=>esc(r.destination)},{l:'Départ prévu',v:r=>fDT(r.depart),s:r=>r.depart},{l:'Véhicule',v:r=>esc(vLab(r.vehicule))||dash},{l:'Statut',v:r=>pill(isLate(r)?'En retard':r.statut),s:r=>r.statut}],
+  onCreate:r=>{r.ref=nextCode('movements','ref','MVT-');r.statut='Demandé'},
+  validate:v=>{const e={};if(v.depart&&v.retour&&parseD(v.retour)<=parseD(v.depart))e.retour='Le retour doit être après le départ.';return e},
+  top:()=>roadPanel('Suivi sécurité : véhicules sur la route')},
+ trips:{n:'Trajet',nw:'Nouveau trajet',route:'carnet',desc:'Carnet de bord digital. Les trajets s’ajoutent automatiquement au retour d’une mission.',
+  title:r=>`${vLab(r.vehicule)} · ${fD(r.date)}`,sub:r=>esc(r.trajet),
+  fields:[{k:'date',l:'Date',t:'date',req:1,def:()=>dayOff(0)},{k:'vehicule',l:'Véhicule',t:'select',o:'vehicles',req:1},{k:'chauffeur',l:'Chauffeur',t:'select',o:'drivers'},{k:'grant',l:'Code grant',t:'select',o:'grants',req:1},{k:'trajet',l:'Trajet',t:'text',req:1,w:1},{k:'kmDepart',l:'Km au départ',t:'number',unit:'km',req:1,min:0},{k:'kmArrivee',l:'Km à l’arrivée',t:'number',unit:'km',req:1,min:0}],
+  cols:[{l:'Date',v:r=>fD(r.date),s:r=>r.date},{l:'Véhicule',v:r=>`<b class="tag">${esc(vLab(r.vehicule))}</b>`},{l:'Chauffeur',v:r=>esc(nm('drivers',r.chauffeur))||dash},{l:'Trajet',v:r=>esc(r.trajet)},{l:'Distance',v:r=>`${fN(r.kmArrivee-r.kmDepart)} km`,n:1,s:r=>r.kmArrivee-r.kmDepart},{l:'Grant',v:r=>esc(nm('grants',r.grant))}],
+  validate:v=>{const e={};if(+v.kmArrivee<=+v.kmDepart)e.kmArrivee='Doit être supérieur au km de départ.';return e},
+  onCreate:r=>bumpKm(r.vehicule,r.kmArrivee),onUpdate:r=>bumpKm(r.vehicule,r.kmArrivee)},
+ fuel:{n:'Plein',nw:'Nouveau plein',route:'carburant',desc:'Chaque plein avec son bon, son odomètre et son code grant. La consommation est calculée automatiquement.',
+  title:r=>`${vLab(r.vehicule)} · ${fD(r.date)}`,sub:r=>`${fN(r.litres,1)} L · ${esc(r.station)}`,
+  fields:[{k:'date',l:'Date',t:'date',req:1,def:()=>dayOff(0)},{k:'vehicule',l:'Véhicule',t:'select',o:'vehicles',req:1},{k:'km',l:'Odomètre',t:'number',unit:'km',req:1,min:0},{k:'litres',l:'Litres',t:'number',unit:'L',req:1,min:0,step:'0.1'},{k:'montant',l:'Montant',t:'number',unit:'USD',req:1,min:0,step:'0.01'},{k:'grant',l:'Code grant',t:'select',o:'grants',req:1},{k:'station',l:'Station',t:'text'},{k:'bon',l:'N° de bon',t:'text'}],
+  cols:[{l:'Date',v:r=>fD(r.date),s:r=>r.date},{l:'Véhicule',v:r=>`<b class="tag">${esc(vLab(r.vehicule))}</b>`},{l:'Odomètre',v:r=>`${fN(r.km)} km`,n:1,s:r=>+r.km},{l:'Litres',v:r=>fN(r.litres,1),n:1,s:r=>+r.litres},{l:'L/100 km',v:r=>{const c=conso(r);return c?`<span class="${anom(r)?'bad-t':''}">${fN(c,1)}</span>`:dash},n:1,s:r=>conso(r)||0},{l:'Montant',v:r=>usd(r.montant),n:1,s:r=>+r.montant},{l:'Grant',v:r=>esc(nm('grants',r.grant))}],
+  onCreate:r=>{bumpKm(r.vehicule,r.km);setTimeout(()=>{if(anom(r))toast('warn','Consommation anormale',`${vLab(r.vehicule)} : ${fN(conso(r),1)} L/100 km pour une référence de ${fN(veh(r.vehicule).consoRef,1)}`)},400)},
+  validate:(v,r)=>{const e={};const vv=veh(v.vehicule);const last=S.fuel.filter(x=>x.vehicule===v.vehicule&&(!r||x.id!==r.id)).sort((a,b)=>b.km-a.km)[0];if(!r&&last&&+v.km<=+last.km)e.km=`Inférieur au dernier plein (${fN(last.km)} km).`;if(vv&&v.litres&&vv.type==='Moto'&&v.litres>20)e.litres='Volume improbable pour une moto.';return e},
+  top:()=>fuelPanel()},
+ maint:{n:'Ordre de travail',nw:'Nouvel ordre de travail',route:'maintenance',status:'statut',desc:'Entretiens préventifs, réparations et coûts par véhicule.',
+  title:r=>`${vLab(r.vehicule)} · ${r.type}`,sub:r=>`${esc(r.description)} · ${esc(r.garage)}`,
+  fields:[{k:'vehicule',l:'Véhicule',t:'select',o:'vehicles',req:1},{k:'type',l:'Type',t:'select',o:['Préventif','Correctif','Pneus','Carrosserie'],req:1},{k:'description',l:'Travaux',t:'text',req:1,w:1},{k:'garage',l:'Garage',t:'text'},{k:'date',l:'Date',t:'date',req:1,def:()=>dayOff(0)},{k:'km',l:'Kilométrage',t:'number',unit:'km',min:0},{k:'cout',l:'Coût',t:'number',unit:'USD',min:0},{k:'statut',l:'Statut',t:'select',o:['Planifié','En cours','Clôturé'],req:1,def:'Planifié'}],
+  cols:[{l:'Date',v:r=>fD(r.date),s:r=>r.date},{l:'Véhicule',v:r=>`<b class="tag">${esc(vLab(r.vehicule))}</b>`},{l:'Type',v:r=>esc(r.type)},{l:'Travaux',v:r=>esc(r.description)},{l:'Coût',v:r=>usd(r.cout),n:1,s:r=>+r.cout||0},{l:'Statut',v:r=>pill(r.statut),s:r=>r.statut}],
+  onCreate:r=>woSync(r),onUpdate:r=>woSync(r)},
+ incidents:{n:'Incident',nw:'Déclarer un incident',route:'incidents',status:'statut',desc:'Accidents, pannes, vols et pertes : déclaration, enquête et suivi de l’assurance.',
+  title:r=>`${r.type} · ${fD(r.date)}`,sub:r=>`${esc(r.lieu)}${r.vehicule?' · '+esc(vLab(r.vehicule)):''}${r.actif?' · '+esc(find('assets',r.actif)?.tag||''):''}`,
+  fields:[{k:'date',l:'Date',t:'date',req:1,def:()=>dayOff(0)},{k:'type',l:'Type',t:'select',o:['Accident','Quasi-accident','Panne','Vol','Pillage','Perte','Autre'],req:1},{k:'gravite',l:'Gravité',t:'select',o:['Mineure','Majeure','Critique'],req:1,def:'Mineure'},{k:'statut',l:'Statut',t:'select',o:['Ouvert','En enquête','Clôturé'],req:1,def:'Ouvert'},{k:'vehicule',l:'Véhicule concerné',t:'select',o:'vehicles'},{k:'actif',l:'Actif concerné',t:'select',o:'assets'},{k:'lieu',l:'Lieu',t:'text',req:1,w:1},{k:'description',l:'Description',t:'textarea',req:1,w:1},{k:'assurance',l:'Assurance',t:'select',o:['Non applicable','Déclaré','Indemnisé'],def:'Non applicable'}],
+  cols:[{l:'Date',v:r=>fD(r.date),s:r=>r.date},{l:'Type',v:r=>`<b>${esc(r.type)}</b>`},{l:'Concerne',v:r=>esc([vLab(r.vehicule),find('assets',r.actif)?.tag].filter(Boolean).join(' · '))||dash},{l:'Lieu',v:r=>esc(r.lieu)},{l:'Gravité',v:r=>pill(r.gravite)},{l:'Statut',v:r=>pill(r.statut),s:r=>r.statut}],
+  validate:v=>{const e={};if(['Vol','Pillage','Perte'].includes(v.type)&&!v.actif&&!v.vehicule)e.actif='Indiquez l’actif ou le véhicule concerné.';return e},
+  onCreate:r=>{const a=r.actif&&find('assets',r.actif);if(a&&['Vol','Pillage','Perte'].includes(r.type)){a.statut=r.type==='Perte'?'Perdu':'Volé';a.hist.unshift({d:r.date,a:`${r.type} déclaré`,x:`Incident du ${fD(r.date)} · ${r.lieu}`})}}},
+ assets:{n:'Actif',nw:'Nouvel actif',route:'actifs',status:'statut',desc:'Registre unique des actifs avec les champs exigés par les bailleurs.',
+  title:r=>r.tag||'Actif',sub:r=>`${esc(r.nom)} · ${esc(r.categorie)}`,
+  fields:[{k:'nom',l:'Désignation',t:'text',req:1,w:1},{k:'categorie',l:'Catégorie',t:'select',o:['Informatique','Télécommunication','Énergie','Mobilier','Équipement terrain','Autre'],req:1},{k:'attractif',l:'Article attractif',t:'select',o:['Non','Oui'],def:'Non'},{k:'marque',l:'Marque',t:'text'},{k:'serie',l:'N° de série',t:'text'},{k:'dateAchat',l:'Date d’achat',t:'date',req:1},{k:'cout',l:'Coût d’achat',t:'number',unit:'USD',req:1,min:0},{k:'grant',l:'Financé par',t:'select',o:'grants',req:1},{k:'site',l:'Site',t:'select',o:'sites',req:1},{k:'detenteur',l:'Détenteur',t:'select',o:'staff'},{k:'etat',l:'État',t:'select',o:['Bon','Moyen','Mauvais'],def:'Bon'},{k:'statut',l:'Statut',t:'select',o:['En service','En stock','Perdu','Volé','En cession','Cédé'],req:1,def:'En service'}],
+  cols:[{l:'Étiquette',v:r=>`<b class="tag">${esc(r.tag)}</b>`,s:r=>r.tag},{l:'Désignation',v:r=>esc(r.nom)},{l:'Catégorie',v:r=>esc(r.categorie)},{l:'Site',v:r=>esc(nm('sites',r.site))},{l:'Détenteur',v:r=>esc(nm('staff',r.detenteur))||dash},{l:'Coût',v:r=>usd(r.cout),n:1,s:r=>+r.cout},{l:'Statut',v:r=>pill(r.statut),s:r=>r.statut}],
+  onCreate:r=>{r.tag=nextCode('assets','tag','AST-');r.verifie='';r.hist=[{d:dayOff(0),a:'Enregistrement',x:'Ajouté au registre'}];if(r.detenteur)r.hist.unshift({d:dayOff(0),a:'Affectation',x:`Remis à ${nm('staff',r.detenteur)}`})}},
+ grants:{n:'Grant',nw:'Nouveau grant',route:'parametres',noDetail:1,desc:'',title:r=>r.code,
+  fields:[{k:'code',l:'Code du grant',t:'text',req:1},{k:'bailleur',l:'Bailleur',t:'select',o:['ECHO','FCDO','UNHCR','Fonds US','Gouvernement néerlandais','Fonds commun ONU','UNICEF','Start Fund','DEC','Fonds propres','Autre'],req:1},{k:'fin',l:'Date de fin',t:'date'}],
+  cols:[{l:'Code',v:r=>`<b class="tag">${esc(r.code)}</b>`,s:r=>r.code},{l:'Bailleur',v:r=>esc(r.bailleur)},{l:'Fin',v:r=>r.fin?`${fD(r.fin)} ${daysTo(r.fin)<=120?`<span class="st warn">${daysTo(r.fin)} j</span>`:''}`:dash,s:r=>r.fin},{l:'Véhicules',v:r=>S.vehicles.filter(v=>v.grant===r.id).length,n:1},{l:'Actifs',v:r=>S.assets.filter(a=>a.grant===r.id).length,n:1}]},
+ sites:{n:'Site',nw:'Nouveau site',route:'parametres',noDetail:1,desc:'',title:r=>r.nom,
+  fields:[{k:'nom',l:'Nom',t:'text',req:1},{k:'type',l:'Type',t:'select',o:['Bureau principal','Bureau de coordination','Base terrain','Entrepôt'],req:1}],
+  cols:[{l:'Site',v:r=>`<b>${esc(r.nom)}</b>`,s:r=>r.nom},{l:'Type',v:r=>esc(r.type)},{l:'Véhicules',v:r=>S.vehicles.filter(v=>v.site===r.id).length,n:1},{l:'Actifs',v:r=>S.assets.filter(a=>a.site===r.id).length,n:1}]},
+ staff:{n:'Membre du personnel',nw:'Nouveau membre',route:'parametres',noDetail:1,desc:'',title:r=>r.nom,
+  fields:[{k:'nom',l:'Nom complet',t:'text',req:1},{k:'poste',l:'Poste',t:'text',req:1},{k:'site',l:'Site',t:'select',o:'sites',req:1}],
+  cols:[{l:'Nom',v:r=>`<b>${esc(r.nom)}</b>`,s:r=>r.nom},{l:'Poste',v:r=>esc(r.poste)},{l:'Site',v:r=>esc(nm('sites',r.site))},{l:'Actifs détenus',v:r=>S.assets.filter(a=>a.detenteur===r.id).length,n:1}]}
+};
+function bumpKm(id,km){const v=veh(id);if(v&&+km>+v.km)v.km=+km}
+function woSync(r){const v=veh(r.vehicule);if(!v)return;if(r.statut==='En cours')v.statut='En maintenance';if(r.statut==='Clôturé'){if(r.type==='Préventif')v.dernierService=+r.km||v.km;if(v.statut==='En maintenance')v.statut='Disponible';bumpKm(v.id,r.km)}}
+
+/* ---------- navigation ---------- */
+const NAV=[['Pilotage',[['dashboard','Tableau de bord','dash']]],['Flotte',[['vehicules','Véhicules','car'],['mouvements','Mouvements','route'],['carnet','Carnet de bord','book'],['carburant','Carburant','fuel'],['maintenance','Maintenance','wrench'],['incidents','Incidents','alert'],['chauffeurs','Chauffeurs','user']]],['Actifs',[['actifs','Registre des actifs','box'],['inventaire','Inventaire','clip']]],['Administration',[['parametres','Paramètres','cog'],['journal','Journal d’audit','log'],['utilisateurs','Utilisateurs','user']]]];
+const RT={};NAV.forEach(([g,items])=>items.forEach(([r,l])=>RT[r]={g,l}));
+const entOf=r=>Object.keys(E).find(k=>E[k].route===r&&!E[k].noDetail);
+let route=(location.hash.slice(1)||'dashboard');if(!RT[route])route='dashboard';
+let det=null,ptab='grants',invSite='',skipHash=false,lastFocus=null,dlgCb=null;
+const flt={},sortSt={};
+
+function badges(){return{mouvements:S.movements.filter(m=>m.statut==='Demandé'||isLate(m)).length,incidents:S.incidents.filter(i=>i.statut!=='Clôturé').length,inventaire:S.assets.filter(needVerif).length}}
+function navHtml(){const b=badges();return NAV.map(([g,items])=>`<h3>${esc(g)}</h3>${items.filter(([r])=>r!=='utilisateurs'||isAdmin()).map(([r,l,i])=>`<button data-act="go" data-r="${r}"${r===route?' aria-current="page"':''}>${I[i]}<span>${esc(l)}</span>${b[r]?`<span class="bdg" aria-label="${b[r]} en attente">${b[r]}</span>`:''}</button>`).join('')}`).join('')}
+function crumbsHtml(ent){if(route==='dashboard')return `<li><span aria-current="page" style="display:inline-flex;gap:6px;align-items:center">${I.home}Accueil</span></li>`;const info=RT[route];let h=`<li><button class="cb" data-act="go" data-r="dashboard">${I.home}Accueil</button></li><li><span class="grp">${esc(info.g)}</span></li>`;const r=det&&ent&&find(ent,det);h+=r?`<li><button class="cb" data-act="go" data-r="${route}">${esc(info.l)}</button></li><li><span aria-current="page">${esc(E[ent].title(r))}</span></li>`:`<li><span aria-current="page">${esc(info.l)}</span></li>`;return h}
+
+function go(r,id=null){route=RT[r]?r:'dashboard';det=id;if(location.hash!=='#'+route){skipHash=true;location.hash=route}closeRail();closePop();render();window.scrollTo({top:0});if(typeof refresh==='function'&&Date.now()-lastFetch>5000)setTimeout(refresh,0)}
+function openRec(k,id){if(E[k].noDetail)return openForm(k,id);go(E[k].route,id)}
+window.addEventListener('hashchange',()=>{if(skipHash){skipHash=false;return}const r=location.hash.slice(1)||'dashboard';route=RT[r]?r:'dashboard';det=null;render()});
+
+function render(){
+ if(route==='utilisateurs'&&!isAdmin())route='dashboard';
+ const ent=entOf(route);let html='',post=[];
+ if(det&&ent){const r=find(ent,det);if(r){html=vDetail(ent,r);if(ent==='assets')post.push(()=>makeQR(r))}else det=null}
+ if(!html){if(ent){html=vList(ent);post.push(()=>fillTbl(ent))}else html=(VIEWS[route]||VIEWS.dashboard)()}
+ $('#nav').innerHTML=navHtml();$('#crumbs').innerHTML=crumbsHtml(ent);$('#view').innerHTML=html;post.forEach(f=>f());
+ const al=alerts().filter(a=>a.lv!=='info').length;$('#bell-n').textContent=al||'';
+ document.title=`${route==='dashboard'?'Tableau de bord':RT[route].l} · Parc et actifs RDC`;
+}
+
+/* ---------- liste générique ---------- */
+function vList(k){const e=E[k],f=flt[k]||(flt[k]={q:'',s:''}),sf=e.status&&e.fields.find(x=>x.k===e.status);
+ return `<div class="head"><div><h1>${esc(RT[e.route].l)}</h1><p class="sub">${esc(e.desc)}</p></div><div class="acts">${can(k,'c')?`<button class="btn pri" data-act="new" data-k="${k}">${I.plus}${esc(e.nw)}</button>`:''}</div></div>
+ ${e.top?e.top():''}
+ <div class="panel flush"><div class="tools"><label class="srch"><span class="vh">Rechercher</span>${I.search}<input type="search" id="q-${k}" data-q="${k}" placeholder="Rechercher…" value="${esc(f.q)}" autocomplete="off"></label>${sf?`<label class="fsel"><span class="vh">Filtrer par statut</span><select id="s-${k}" data-s="${k}"><option value="">Tous les statuts</option>${sf.o.map(o=>`<option${o===f.s?' selected':''}>${esc(o)}</option>`).join('')}</select></label>`:''}<span class="cnt" id="c-${k}"></span></div><div id="tbl-${k}" class="tw"></div></div>`}
+function rowsOf(k){const e=E[k],f=flt[k]||{q:'',s:''};let rows=S[k].slice();if(f.s)rows=rows.filter(r=>r[e.status]===f.s);if(f.q){const q=norm(f.q.trim());rows=rows.filter(r=>norm(e.cols.map(c=>strip(c.v(r))).join(' ')).includes(q))}const so=sortSt[k];if(so){const c=e.cols[so.i],g=c.s||(r=>strip(c.v(r)));rows.sort((a,b)=>{const x=g(a),y=g(b);return(x>y?1:x<y?-1:0)*so.d})}return rows}
+function fillTbl(k){const el=$('#tbl-'+k);if(!el)return;const rows=rowsOf(k),f=flt[k]||{};$('#c-'+k).textContent=`${rows.length} sur ${S[k].length}`;el.innerHTML=rows.length?tableHtml(k,rows,true):emptyHtml(k,!!(f.q||f.s))}
+function tableHtml(k,rows,sortable){const e=E[k],so=sortSt[k];
+ return `<table class="tbl stack"><thead><tr>${e.cols.map((c,i)=>`<th${c.n?' class="num"':''}${sortable?` aria-sort="${so&&so.i===i?(so.d>0?'ascending':'descending'):'none'}"`:''}>${sortable?`<button class="sb" data-act="sort" data-k="${k}" data-i="${i}">${esc(c.l)}${so&&so.i===i?(so.d>0?' ↑':' ↓'):''}</button>`:`<span class="sb">${esc(c.l)}</span>`}</th>`).join('')}<th class="ra"><span class="vh">Actions</span></th></tr></thead><tbody>${rows.map(r=>`<tr data-act="${e.noDetail?(full(k)?'edit':''):'open'}" data-k="${k}" data-id="${r.id}" tabindex="0">${e.cols.map(c=>`<td data-l="${esc(c.l)}"${c.n?' class="num"':''}>${c.v(r)}</td>`).join('')}<td class="ra" data-l="">${full(k)?`<button class="ib" data-act="edit" data-k="${k}" data-id="${r.id}" aria-label="Modifier">${I.edit}</button>`:''}${can(k,'d')?`<button class="ib" data-act="del" data-k="${k}" data-id="${r.id}" aria-label="Supprimer">${I.trash}</button>`:''}</td></tr>`).join('')}</tbody></table>`}
+function emptyHtml(k,filtered){const e=E[k];return `<div class="empty">${I.box}<b>${filtered?'Aucun résultat':'Rien pour l’instant'}</b><p>${filtered?'Modifiez la recherche ou le filtre de statut.':'Le premier enregistrement apparaîtra ici.'}</p>${filtered?`<button class="btn" data-act="clearf" data-k="${k}">Effacer les filtres</button>`:(can(k,'c')?`<button class="btn pri" data-act="new" data-k="${k}">${I.plus}${esc(e.nw)}</button>`:'')}</div>`}
+function miniTable(k,rows,more){return `<section class="panel flush sec"><div class="bh"><h2>${esc(more.t)}</h2>${more.btn||''}</div>${rows.length?`<div class="tw">${tableHtml(k,rows,false)}</div>`:`<p class="mut" style="padding:16px 18px;margin:0">Aucun enregistrement.</p>`}</section>`}
+
+/* ---------- fiche générique ---------- */
+function fmt(f,v){if(v===''||v==null)return dash;if(f.t==='select'&&typeof f.o==='string')return esc((R[f.o]().find(o=>o[0]===v)||[,''])[1])||dash;if(f.t==='date')return fD(v);if(f.t==='datetime')return fDT(v);if(f.k==='statut'||f.k==='gravite')return pill(v);if(f.t==='number')return `${fN(v,f.step?1:0)}${f.unit?' '+esc(f.unit):''}`;return esc(v)}
+const kv=(k,r)=>`<dl class="kv">${E[k].fields.map(f=>`<dt>${esc(f.l)}</dt><dd>${fmt(f,r[f.k])}</dd>`).join('')}</dl>`;
+function vDetail(k,r){const e=E[k],x=(DET[k]&&DET[k](r))||{};
+ return `<div class="head"><div><button class="btn ghost" data-act="go" data-r="${e.route}" style="margin:0 0 6px -8px">${I.back}${esc(RT[e.route].l)}</button><h1>${esc(e.title(r))}</h1><p class="sub">${e.sub(r)}</p></div><div class="acts">${x.acts||''}${full(k)?`<button class="btn" data-act="edit" data-k="${k}" data-id="${r.id}">${I.edit}Modifier</button>`:''}${can(k,'d')?`<button class="btn dng" data-act="del" data-k="${k}" data-id="${r.id}">${I.trash}Supprimer</button>`:''}</div></div>
+ ${x.top||''}<div class="det"><section class="panel"><h2>Informations</h2>${kv(k,r)}${x.kv||''}</section>${x.side?`<div class="col">${x.side}</div>`:''}</div>${x.bottom||''}`}
+
+const DET={
+ vehicles:v=>{
+  const docs=[['assurance','Assurance'],['controle','Contrôle technique'],['vignette','Vignette']].map(([k,n])=>`<li><span>${n}</span><span class="r">${v[k]?fD(v[k]):'Non renseigné'} ${docDue(daysTo(v[k]))}</span></li>`).join('');
+  const since=v.km-(+v.dernierService||0),pct=v.intervalle?Math.min(100,since/v.intervalle*100):0,t=pct>=100?'bad':pct>=90?'warn':'ok';
+  const fl=S.fuel.filter(f=>f.vehicule===v.id),cs=fl.map(conso).filter(Boolean),avg=cs.length?cs.reduce((a,b)=>a+b,0)/cs.length:null;
+  const pre=`data-v="${v.id}"`;
+  return {
+   acts:(can('fuel','c')?`<button class="btn" data-act="new" data-k="fuel" ${pre}>${I.fuel}Nouveau plein</button>`:'')+(can('maint','c')?`<button class="btn" data-act="new" data-k="maint" ${pre}>${I.wrench}Ordre de travail</button>`:''),
+   side:`<section class="panel"><h2>Documents</h2><ul class="docs">${docs}</ul></section>
+   <section class="panel"><h2>Prochain entretien</h2><p style="margin:0 0 8px"><b>${fN(since)} km</b> <span class="mut">depuis le dernier service, intervalle ${fN(v.intervalle)} km</span></p><div class="prog ${t}"><i style="width:${pct}%"></i></div><p class="note">${pct>=100?'Entretien dépassé : planifiez un ordre de travail.':pct>=90?'Entretien à planifier bientôt.':`Encore ${fN(v.intervalle-since)} km.`}</p></section>
+   <section class="panel"><h2>Consommation</h2><span class="big ${avg&&v.consoRef&&avg>v.consoRef*1.2?'bad':''}">${avg?fN(avg,1):'—'}</span> <span class="mut">L/100 km en moyenne · référence ${fN(v.consoRef,1)}</span><p class="note">Calculée sur ${cs.length} plein${cs.length>1?'s':''}, d’un plein à l’autre.</p></section>`,
+   bottom:miniTable('fuel',fl.slice(0,5),{t:'Derniers pleins',btn:`<button class="btn ghost" data-act="go" data-r="carburant">Tout voir ${I.chev}</button>`})+miniTable('trips',S.trips.filter(x=>x.vehicule===v.id).slice(0,5),{t:'Derniers trajets',btn:can('trips','c')?`<button class="btn ghost" data-act="new" data-k="trips" ${pre}>${I.plus}Trajet</button>`:''})+miniTable('maint',S.maint.filter(x=>x.vehicule===v.id),{t:'Entretiens et réparations'})}},
+ movements:m=>{
+  const steps=['Demandé','Approuvé','En route','Terminé'],i=steps.indexOf(m.statut),late=isLate(m);
+  let acts='';
+  if(m.statut==='Demandé'&&isLog())acts=`<button class="btn" data-act="mv" data-op="reject" data-id="${m.id}">Rejeter</button><button class="btn pri" data-act="mv" data-op="approve" data-id="${m.id}">${I.check}Approuver et affecter</button>`;
+  if(m.statut==='Approuvé'&&can('movements','u'))acts=`<button class="btn pri" data-act="mv" data-op="out" data-id="${m.id}">${I.route}Départ (check-out)</button>`;
+  if(m.statut==='En route'&&can('movements','u'))acts=`<button class="btn pri" data-act="mv" data-op="in" data-id="${m.id}">${I.check}Arrivée (check-in)</button>`;
+  const top=(m.statut==='Rejeté'?`<div class="banner bad">${I.alert}<div><b>Demande rejetée</b><span>${esc(m.motif||'')}</span></div></div>`:`<ol class="steps" aria-label="Étapes de la demande">${steps.map((s,j)=>`<li class="${j<i||m.statut==='Terminé'?'done':j===i?'cur':''}"${j===i?' aria-current="step"':''}><span>${j<i||m.statut==='Terminé'?I.check:j+1}</span>${esc(s)}</li>`).join('')}</ol>`)+(late?`<div class="banner bad">${I.alert}<div><b>Véhicule en retard</b><span>Retour prévu ${fDT(m.retour)}. Appelez le chauffeur ${esc(nm('drivers',m.chauffeur))} (${esc(find('drivers',m.chauffeur)?.tel||'')}) et prévenez le point focal sécurité.</span></div></div>`:'');
+  const dist=m.kmArrivee&&m.kmDepart?m.kmArrivee-m.kmDepart:null;
+  return {acts,top,side:`<section class="panel"><h2>Affectation et suivi</h2><dl class="kv"><dt>Véhicule</dt><dd>${m.vehicule?`<button class="lnk" data-act="open" data-k="vehicles" data-id="${m.vehicule}">${esc(vLab(m.vehicule))}</button>`:'<span class="mut">Non affecté</span>'}</dd><dt>Chauffeur</dt><dd>${esc(nm('drivers',m.chauffeur))||'<span class="mut">Non affecté</span>'}</dd><dt>Départ réel</dt><dd>${m.checkout?fDT(m.checkout):dash}</dd><dt>Km au départ</dt><dd>${m.kmDepart?fN(m.kmDepart)+' km':dash}</dd><dt>Arrivée réelle</dt><dd>${m.checkin?fDT(m.checkin):dash}</dd><dt>Km à l’arrivée</dt><dd>${m.kmArrivee?fN(m.kmArrivee)+' km':dash}</dd><dt>Distance</dt><dd>${dist!=null?fN(dist)+' km':dash}</dd></dl></section>`}},
+ assets:a=>{
+  const c=a.cession;
+  return {kv:`<dl class="kv" style="margin-top:10px"><dt>Dernière vérification</dt><dd>${a.verifie?fD(a.verifie):'<span class="st warn">Jamais vérifié</span>'}${a.verifie&&needVerif(a)?' <span class="st warn">À revérifier</span>':''}</dd>${c?`<dt>Cession</dt><dd>${esc(c.mode)} · ${pill(c.appro==='Approuvée par le bailleur'?'Approuvé':'Demandé')}</dd>`:''}</dl>`,
+   side:`<section class="panel qrbox"><h2 style="justify-self:start">Étiquette</h2><div class="qr" id="qr" aria-label="Code QR de l’actif ${esc(a.tag)}"></div><b class="tag">${esc(a.tag)}</b><button class="btn" data-act="copy" data-t="${esc(a.tag)}">Copier le code</button></section>
+   ${isLog()?`<section class="panel"><h2>Actions</h2><div class="vlist"><button class="btn" data-act="as" data-op="assign" data-id="${a.id}">${I.hand}${a.detenteur?'Réaffecter ou restituer':'Affecter à un employé'}</button><button class="btn" data-act="as" data-op="move" data-id="${a.id}">${I.move}Transférer vers un site</button><button class="btn" data-act="as" data-op="verify" data-id="${a.id}">${I.check}Marquer comme vérifié</button><button class="btn" data-act="as" data-op="lost" data-id="${a.id}">${I.alert}Déclarer perte ou vol</button><button class="btn" data-act="as" data-op="dispose" data-id="${a.id}">${I.out}Proposer une cession</button></div></section>`:''}`,
+   bottom:`<section class="panel sec"><h2>Historique</h2><ul class="tl">${(a.hist||[]).map(h=>`<li><time>${fD(h.d)}</time><div><b>${esc(h.a)}</b><span>${esc(h.x)}</span></div></li>`).join('')}</ul></section>`}},
+ maint:w=>({acts:!full('maint')?'':w.statut==='Planifié'?`<button class="btn pri" data-act="wo" data-op="start" data-id="${w.id}">${I.wrench}Démarrer les travaux</button>`:w.statut==='En cours'?`<button class="btn pri" data-act="wo" data-op="close" data-id="${w.id}">${I.check}Clôturer</button>`:'',side:`<section class="panel"><h2>Véhicule</h2><button class="lnk" data-act="open" data-k="vehicles" data-id="${w.vehicule}">${esc(vLab(w.vehicule))}</button><p class="note">Clôturer un entretien préventif met à jour le kilométrage du dernier service.</p></section>`}),
+ incidents:x=>({acts:!full('incidents')?'':x.statut==='Ouvert'?`<button class="btn" data-act="inc" data-op="probe" data-id="${x.id}">Passer en enquête</button><button class="btn pri" data-act="inc" data-op="close" data-id="${x.id}">${I.check}Clôturer</button>`:x.statut==='En enquête'?`<button class="btn pri" data-act="inc" data-op="close" data-id="${x.id}">${I.check}Clôturer</button>`:'',side:(x.vehicule||x.actif)?`<section class="panel"><h2>Concerne</h2><div class="vlist">${x.vehicule?`<button class="btn" data-act="open" data-k="vehicles" data-id="${x.vehicule}">${I.car}${esc(vLab(x.vehicule))}</button>`:''}${x.actif?`<button class="btn" data-act="open" data-k="assets" data-id="${x.actif}">${I.box}${esc(find('assets',x.actif)?.tag||'')}</button>`:''}</div></section>`:''}),
+ drivers:d=>({bottom:miniTable('trips',S.trips.filter(t=>t.chauffeur===d.id).slice(0,8),{t:'Trajets récents'})}),
+ trips:t=>({side:t.mouvement?`<section class="panel"><h2>Mission</h2><button class="lnk" data-act="open" data-k="movements" data-id="${t.mouvement}">${esc(find('movements',t.mouvement)?.ref||'')}</button></section>`:''}),
+ fuel:f=>{const c=conso(f);return {side:`<section class="panel"><h2>Consommation</h2><span class="big ${anom(f)?'bad':''}">${c?fN(c,1):'—'}</span> <span class="mut">L/100 km</span><p class="note">${c?(anom(f)?`Au-dessus de 120 % de la référence (${fN(veh(f.vehicule)?.consoRef,1)}). À vérifier avec le chauffeur.`:'Dans la norme du véhicule.'):'Premier plein enregistré pour ce véhicule.'}</p></section>`}}
+};
+
+/* ---------- panneaux ---------- */
+function roadPanel(title){const road=S.movements.filter(m=>m.statut==='En route');return `<section class="panel" style="margin-bottom:14px"><h2>${esc(title)}</h2>${road.length?`<ul class="list">${road.map(roadLi).join('')}</ul>`:'<p class="mut" style="margin:0">Aucun véhicule sur la route.</p>'}</section>`}
+function roadLi(m){const l=isLate(m);return `<li><button class="row" data-act="open" data-k="movements" data-id="${m.id}"><span class="lamp ${l?'bad':'info'}"></span><div><b>${esc(vLab(m.vehicule))} → ${esc(m.destination)}</b><span>${esc(nm('drivers',m.chauffeur))} · parti ${fDT(m.checkout||m.depart)}</span></div><span class="r ${l?'bad-t':''}">${l?'En retard':'Retour '+fDT(m.retour)}</span></button></li>`}
+function fuelPanel(){const m=dayOff(0).slice(0,7),fl=S.fuel.filter(f=>f.date.slice(0,7)===m),L=fl.reduce((a,f)=>a+ +f.litres,0),$m=fl.reduce((a,f)=>a+ +f.montant,0),an=S.fuel.filter(anom).length;return `<div class="kpis" style="margin-top:0"><div class="kpi"><b>${fN(L)}</b><span>litres ce mois-ci</span></div><div class="kpi"><b>${usd($m)}</b><span>dépensés ce mois-ci</span></div><div class="kpi"><b class="${an?'bad':''}">${an}</b><span>plein${an>1?'s':''} à consommation anormale</span></div></div>`}
+
+/* ---------- alertes ---------- */
+function alerts(){const a=[];
+ S.movements.filter(isLate).forEach(m=>a.push({lv:'bad',t:`Retard : ${vLab(m.vehicule)} vers ${m.destination}`,s:`Retour prévu ${fDT(m.retour)} · ${nm('drivers',m.chauffeur)}`,go:['movements',m.id]}));
+ S.vehicles.forEach(v=>{[['assurance','Assurance','expirée'],['controle','Contrôle technique','expiré'],['vignette','Vignette','expirée']].forEach(([k,n,x])=>{const d=daysTo(v[k]);if(d!=null&&d<=30)a.push({lv:d<0?'bad':'warn',t:`${n} ${d<0?x:'à renouveler'} · ${v.immat}`,s:d<0?`Échu depuis ${-d} j`:`Expire dans ${d} j`,go:['vehicles',v.id]})});
+  if(v.intervalle&&v.km-(+v.dernierService||0)>=v.intervalle*.9)a.push({lv:'warn',t:`Entretien dû · ${v.immat}`,s:`${fN(v.km-(+v.dernierService||0))} km depuis le dernier service`,go:['vehicles',v.id]})});
+ S.drivers.forEach(d=>{const x=daysTo(d.permisExp);if(d.statut!=='Inactif'&&x!=null&&x<=30)a.push({lv:x<0?'bad':'warn',t:`Permis ${x<0?'expiré':'à renouveler'} · ${d.nom}`,s:x<0?`Expiré depuis ${-x} j`:`Expire dans ${x} j`,go:['drivers',d.id]})});
+ S.fuel.filter(anom).slice(0,3).forEach(f=>a.push({lv:'warn',t:`Consommation anormale · ${vLab(f.vehicule)}`,s:`${fN(conso(f),1)} L/100 km le ${fD(f.date)}`,go:['fuel',f.id]}));
+ const p=S.movements.filter(m=>m.statut==='Demandé').length;if(p)a.push({lv:'info',t:`${p} demande${p>1?'s':''} de mouvement à valider`,s:'En attente d’approbation',go:['mouvements']});
+ const u=S.assets.filter(needVerif).length;if(u)a.push({lv:'info',t:`${u} actif${u>1?'s':''} à vérifier`,s:'Jamais vérifiés ou pas depuis plus de 12 mois',go:['inventaire']});
+ const o={bad:0,warn:1,info:2};return a.sort((x,y)=>o[x.lv]-o[y.lv])}
+const alertLi=a=>`<li><button class="row" data-act="alert" ${a.go[1]?`data-k="${a.go[0]}" data-id="${a.go[1]}"`:`data-r="${a.go[0]}"`}><span class="lamp ${a.lv}"></span><div><b>${esc(a.t)}</b><span>${esc(a.s)}</span></div>${I.chev}</button></li>`;
+
+/* ---------- vues ---------- */
+const kpi=(v,l,r,sub)=>`<${r?'button':'div'} class="kpi"${r?` data-act="go" data-r="${r}"`:''}><b>${v}</b><span>${esc(l)}</span>${sub?`<em>${esc(sub)}</em>`:''}</${r?'button':'div'}>`;
+const VIEWS={
+ dashboard:()=>{
+  const V=S.vehicles,n=V.length,c=s=>V.filter(v=>v.statut===s).length,dispo=c('Disponible');
+  const road=S.movements.filter(m=>m.statut==='En route'),late=road.filter(isLate),al=alerts(),crit=al.filter(a=>a.lv!=='info').length,pend=S.movements.filter(m=>m.statut==='Demandé').length,unv=S.assets.filter(needVerif).length;
+  const cs=S.fuel.map(conso).filter(Boolean),avg=cs.length?cs.reduce((a,b)=>a+b,0)/cs.length:null;
+  const segs=[['Disponible','ok'],['En mission','info'],['En maintenance','warn'],['Hors service','bad']].map(([s,t])=>({s,t,k:c(s)})).filter(x=>x.k);
+  const per=V.map(v=>{const x=S.fuel.filter(f=>f.vehicule===v.id).map(conso).filter(Boolean);return {v,a:x.length?x.reduce((p,q)=>p+q,0)/x.length:null}}).filter(x=>x.a);
+  const mx=Math.max(...per.map(x=>Math.max(x.a,x.v.consoRef||0)),1)*1.12;
+  return `<div class="head"><div><h1>${dispo} véhicule${dispo>1?'s':''} sur ${n} disponible${dispo>1?'s':''} aujourd’hui</h1><p class="sub">${fD(dayOff(0))}${late.length?` · <span class="bad-t">${late.length} véhicule${late.length>1?'s':''} en retard sur la route</span>`:''}</p></div><div class="acts">${can('incidents','c')?`<button class="btn" data-act="new" data-k="incidents">${I.alert}Déclarer un incident</button>`:''}${can('fuel','c')?`<button class="btn" data-act="new" data-k="fuel">${I.fuel}Enregistrer un plein</button>`:''}${can('movements','c')?`<button class="btn pri" data-act="new" data-k="movements">${I.plus}Demande de mouvement</button>`:''}</div></div>
+  <section class="panel board"><div class="bh"><h2>Tableau de dispatch</h2><div class="legend">${segs.map(x=>`<span class="${x.t}"><i class="lamp"></i><span class="mut">${esc(x.s)}</span> <b>${x.k}</b></span>`).join('')}</div></div><div class="strip" aria-hidden="true">${segs.map(x=>`<i class="${x.t}" style="flex:${x.k}"></i>`).join('')}</div><div class="bays">${V.map(v=>`<button class="bay" data-act="open" data-k="vehicles" data-id="${v.id}"><span class="lamp ${tone(v.statut)}"></span><b>${esc(v.immat)}</b><span>${esc(v.modele)}</span><span class="mut">${esc(nm('sites',v.site))} · ${fN(v.km)} km</span><span class="bs ${tone(v.statut)}">${esc(v.statut)}</span></button>`).join('')}</div></section>
+  <div class="kpis">${kpi(pend,'demandes à valider','mouvements')}${kpi(road.length,'véhicules sur la route','mouvements',late.length?`${late.length} en retard`:'')}${kpi(crit,'alertes à traiter',null)}${kpi(avg?fN(avg,1):'—','L/100 km en moyenne','carburant')}${kpi(unv,'actifs à vérifier','inventaire')}</div>
+  <div class="two"><section class="panel"><h2>Sur la route maintenant</h2>${road.length?`<ul class="list">${road.map(roadLi).join('')}</ul>`:'<p class="mut">Aucun véhicule sur la route.</p>'}</section><section class="panel"><h2>Alertes</h2>${al.length?`<ul class="list">${al.slice(0,6).map(alertLi).join('')}</ul>`:'<p class="mut">Aucune alerte.</p>'}</section></div>
+  <section class="panel"><h2>Consommation par véhicule</h2><p class="sub" style="margin:-6px 0 12px">Moyenne d’un plein à l’autre, en L/100 km. Le trait orange marque la référence du véhicule.</p><div class="bars">${per.map(x=>{const bad=x.v.consoRef&&x.a>x.v.consoRef*1.2;return `<div class="bar-r"><button class="lnk tag" data-act="open" data-k="vehicles" data-id="${x.v.id}">${esc(x.v.immat)}</button><div class="trk"><i class="${bad?'bad':''}" style="width:${x.a/mx*100}%"></i>${x.v.consoRef?`<u style="left:${x.v.consoRef/mx*100}%"></u>`:''}</div><span class="num ${bad?'bad-t':''}">${fN(x.a,1)}</span></div>`}).join('')}</div></section>
+  `},
+ inventaire:()=>{
+  const y=new Date().getFullYear(),start=`${y}-01-01`,pool=S.assets.filter(a=>['En service','En stock'].includes(a.statut)&&(!invSite||a.site===invSite)),done=pool.filter(a=>a.verifie&&a.verifie>=start),pct=pool.length?Math.round(done.length/pool.length*100):0;
+  const rows=pool.slice().sort((a,b)=>(a.verifie>=start)-(b.verifie>=start)||String(a.verifie).localeCompare(String(b.verifie)));
+  return `<div class="head"><div><h1>Inventaire physique ${y}</h1><p class="sub">${done.length} actif${done.length>1?'s':''} vérifié${done.length>1?'s':''} sur ${pool.length}${invSite?' à '+esc(nm('sites',invSite)):''}. Sur le terrain, l’app mobile scanne l’étiquette QR, même sans réseau.</p></div><label class="fsel" style="flex:0 1 240px"><span class="vh">Site</span><select id="inv-site" data-site="1"><option value="">Tous les sites</option>${S.sites.map(s=>`<option value="${s.id}"${s.id===invSite?' selected':''}>${esc(s.nom)}</option>`).join('')}</select></label></div>
+  <section class="panel" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><span class="big">${pct} %</span><span class="mut">${pool.length-done.length} restant${pool.length-done.length>1?'s':''} à compter</span></div><div class="prog ${pct===100?'ok':'info'}" style="margin-top:10px;height:14px"><i style="width:${pct}%"></i></div></section>
+  <div class="panel flush"><div class="tw"><table class="tbl stack"><thead><tr><th><span class="sb">Étiquette</span></th><th><span class="sb">Désignation</span></th><th><span class="sb">Site</span></th><th><span class="sb">Détenteur</span></th><th><span class="sb">Dernière vérification</span></th><th class="ra"><span class="vh">Actions</span></th></tr></thead><tbody>${rows.map(a=>{const ok=a.verifie>=start;return `<tr data-act="open" data-k="assets" data-id="${a.id}" tabindex="0"><td data-l="Étiquette"><b class="tag">${esc(a.tag)}</b></td><td data-l="Désignation">${esc(a.nom)}</td><td data-l="Site">${esc(nm('sites',a.site))}</td><td data-l="Détenteur">${esc(nm('staff',a.detenteur))||dash}</td><td data-l="Dernière vérification">${ok?`<span class="st ok">Vérifié le ${fD(a.verifie)}</span>`:a.verifie?fD(a.verifie):'<span class="st warn">Jamais</span>'}</td><td class="ra" data-l="">${ok||!isLog()?'':`<button class="btn" data-act="inv" data-op="ok" data-id="${a.id}">${I.check}Vérifié</button> <button class="btn dng" data-act="inv" data-op="miss" data-id="${a.id}">Introuvable</button>`}</td></tr>`}).join('')||`<tr><td colspan="6"><div class="empty"><b>Aucun actif à compter</b></div></td></tr>`}</tbody></table></div></div>`},
+ parametres:()=>{const tabs=[['grants','Grants et bailleurs'],['sites','Sites'],['staff','Personnel'],['data','Données']].filter(t=>t[0]!=='data'||isAdmin());if(!tabs.some(t=>t[0]===ptab))ptab='grants';
+  const body=ptab==='data'?`<section class="panel"><h2>Données de démonstration</h2><p style="margin:0 0 14px">Recharge le jeu de données d’exemple pour tous les utilisateurs. Toutes les données actuelles sont remplacées ; le journal d’audit est conservé. À utiliser pendant la phase de test uniquement.</p><button class="btn dng" data-act="reset">Recharger le jeu d’exemple</button></section>`:`<section class="panel flush"><div class="bh" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)"><h2 style="margin:0">${esc(tabs.find(t=>t[0]===ptab)[1])}</h2>${can(ptab,'c')?`<button class="btn pri" data-act="new" data-k="${ptab}">${I.plus}${esc(E[ptab].nw)}</button>`:''}</div><div class="tw">${tableHtml(ptab,S[ptab],false)}</div></section>${ptab==='grants'?'<p class="note">Chaque véhicule, plein, trajet et actif est rattaché à un grant. Les règles par bailleur (seuils, inventaire, cession) seront paramétrables en version 2.</p>':''}`;
+  return `<div class="head"><div><h1>Paramètres</h1><p class="sub">Grants, sites et personnel utilisés dans tout le système.</p></div></div><div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" aria-selected="${k===ptab}" data-act="tab" data-t="${k}">${esc(l)}</button>`).join('')}</div>${body}`},
+ utilisateurs:()=>{setTimeout(loadUsers);return `<div class="head"><div><h1>Utilisateurs</h1><p class="sub">Comptes de connexion. Le rôle de chacun limite ce qu’il peut créer, modifier ou valider ; le serveur vérifie chaque action.</p></div><div class="acts"><button class="btn pri" data-act="unew">${I.plus}Nouvel utilisateur</button></div></div><div class="panel flush" style="margin-bottom:14px"><div class="tw" id="users"><p class="mut" style="padding:16px 18px;margin:0">Chargement…</p></div></div><section class="panel"><h2>Ce que permet chaque rôle</h2><dl class="kv">${Object.keys(ROLES).map(r=>`<dt>${esc(ROLES[r])}</dt><dd>${esc(RHELP[r]||'')}</dd>`).join('')}</dl></section>`},
+ journal:()=>`<div class="head"><div><h1>Journal d’audit</h1><p class="sub">Chaque création, modification, suppression et action de validation, horodatée. Ce journal n’est pas modifiable.</p></div></div><div class="panel flush"><div class="tw"><table class="tbl stack"><thead><tr><th><span class="sb">Date et heure</span></th><th><span class="sb">Utilisateur</span></th><th><span class="sb">Action</span></th><th><span class="sb">Élément</span></th><th><span class="sb">Référence</span></th></tr></thead><tbody>${S.audit.map(x=>`<tr style="cursor:default"><td data-l="Date et heure" class="num" style="text-align:left">${fDT(x.t)}</td><td data-l="Utilisateur">${esc(x.u)}</td><td data-l="Action"><b>${esc(x.a)}</b></td><td data-l="Élément">${esc(x.e)}</td><td data-l="Référence">${esc(x.l)}</td></tr>`).join('')}</tbody></table></div></div>`
+};
+
+/* ---------- dialogues et formulaires ---------- */
+function optsOf(f){const o=typeof f.o==='function'?f.o():Array.isArray(f.o)?f.o.map(x=>[x,x]):R[f.o]();return o}
+function fieldHtml(f,v){const id='f-'+f.k,rq=f.req?' <span class="rq" aria-hidden="true">*</span>':'';let c;
+ if(f.t==='select')c=`<select id="${id}" name="${f.k}"${f.req?' aria-required="true"':''} aria-describedby="${id}-e"><option value="">${f.req?'Choisir…':'Aucun'}</option>${optsOf(f).map(([a,b])=>`<option value="${esc(a)}"${String(a)===String(v)?' selected':''}>${esc(b)}</option>`).join('')}</select>`;
+ else if(f.t==='textarea')c=`<textarea id="${id}" name="${f.k}" rows="3" aria-describedby="${id}-e">${esc(v)}</textarea>`;
+ else c=`<input id="${id}" name="${f.k}" type="${f.t==='datetime'?'datetime-local':f.t}" value="${esc(v)}" aria-describedby="${id}-e"${f.t==='number'?` inputmode="decimal" step="${f.step||'1'}"${f.min!=null?` min="${f.min}"`:''}`:''}${f.req?' aria-required="true"':''}>`;
+ return `<div class="fld${f.w?' full':''}" data-f="${f.k}"><label for="${id}">${esc(f.l)}${f.unit?` <span class="u">(${esc(f.unit)})</span>`:''}${rq}</label>${c}<div class="em" id="${id}-e"></div></div>`}
+function dialog({title,fields=[],vals={},submit='Enregistrer',onSubmit,danger=false,text=''}){
+ const m=$('#modal');lastFocus=document.activeElement;
+ const val=f=>{const x=vals[f.k];if(x!==undefined&&x!==null)return x;return typeof f.def==='function'?f.def():(f.def??'')};
+ m.innerHTML=`<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-t"><header><h2 id="dlg-t">${esc(title)}</h2><button type="button" class="ib" data-act="close" aria-label="Fermer">${I.x}</button></header><form id="dlg-f" novalidate><div class="bd">${text?`<p class="dtext">${text}</p>`:''}${fields.length?`<div class="fg"${text?' style="margin-top:14px"':''}>${fields.map(f=>fieldHtml(f,val(f))).join('')}</div>`:''}<div class="em" id="dlg-err" role="alert"></div></div><footer><button type="button" class="btn" data-act="close">Annuler</button><button type="submit" class="btn ${danger?'dngf':'pri'}">${esc(submit)}</button></footer></form></div>`;
+ m.hidden=false;dlgCb={fields,onSubmit};document.body.style.overflow='hidden';
+ const first=m.querySelector('.bd input,.bd select,.bd textarea');(first||m.querySelector('[type=submit]')).focus()}
+function closeDlg(){const m=$('#modal');if(m.hidden)return;m.hidden=true;m.innerHTML='';dlgCb=null;document.body.style.overflow='';if(lastFocus&&document.contains(lastFocus))lastFocus.focus()}
+document.addEventListener('submit',async e=>{if(e.target.id!=='dlg-f'||!dlgCb)return;e.preventDefault();const fm=e.target,cb=dlgCb,v={},errs={};
+ cb.fields.forEach(f=>{let x=fm.elements[f.k]?.value??'';x=String(x).trim();if(f.t==='number'&&x!=='')x=Number(x.replace(',','.'));v[f.k]=x;
+  if(f.req&&(x===''||x==null))errs[f.k]='Champ obligatoire.';else if(f.t==='number'&&x!==''&&isNaN(x))errs[f.k]='Nombre attendu.';else if(f.t==='number'&&f.min!=null&&x!==''&&x<f.min)errs[f.k]=`Minimum ${f.min}.`});
+ let more=null;if(!Object.keys(errs).length){const sb=fm.querySelector('[type=submit]');sb.disabled=true;try{more=await cb.onSubmit(v)}catch(x){more={_:x.message||'Erreur.'}}sb.disabled=false}
+ Object.assign(errs,more||{});if(!fm.isConnected)return;
+ fm.querySelectorAll('.fld').forEach(d=>{const k=d.dataset.f,msg=errs[k]||'';d.classList.toggle('err',!!msg);d.querySelector('.em').textContent=msg;const ctl=d.querySelector('input,select,textarea');if(ctl)ctl.setAttribute('aria-invalid',msg?'true':'false')});
+ const ge=fm.querySelector('#dlg-err');if(ge)ge.textContent=errs._||'';
+ if(Object.keys(errs).length){const k=Object.keys(errs).find(x=>x!=='_');if(k)fm.elements[k]?.focus();return}
+ closeDlg()});
+
+/* ---------- CRUD ---------- */
+function log(a,k,r){const x={t:nowLocal(),u:ME?ME.nom:'',a,e:E[k]?E[k].n:k,l:E[k]?E[k].title(r):String(r)};S.audit.unshift(x);pendAudit.push(x);if(S.audit.length>400)S.audit.length=400}
+const gen=(k,m,f)=>`${E[k].n} ${E[k].f?f:m}`;
+function openForm(k,id,pre={}){const e=E[k],r=id?find(k,id):null;
+ dialog({title:r?`Modifier · ${e.title(r)}`:e.nw,fields:e.fields,vals:r||pre,submit:r?'Enregistrer':'Créer',onSubmit:v=>{const errs=e.validate?e.validate(v,r):{};if(errs&&Object.keys(errs).length)return errs;
+  if(r){Object.assign(r,v);e.onUpdate&&e.onUpdate(r);log('Modification',k,r);persist();render();toast('ok',gen(k,'mis à jour','mise à jour'),e.title(r))}
+  else{const n={id:uid(k.slice(0,2)),...v};e.onCreate&&e.onCreate(n);S[k].unshift(n);log('Création',k,n);persist();render();toast('ok',gen(k,'créé','créée'),e.title(n),e.noDetail||route===e.route&&det?null:{label:'Ouvrir',fn:()=>openRec(k,n.id)})}
+  return null}})}
+function confirmDel(k,id){const r=find(k,id);if(!r)return;const e=E[k];
+ dialog({title:`Supprimer ${e.title(r)} ?`,text:`${esc(e.n)} sera retiré${e.f?'e':''} du registre. Vous pourrez annuler pendant quelques secondes.`,submit:'Supprimer',danger:true,onSubmit:()=>{const i=S[k].indexOf(r);S[k].splice(i,1);log('Suppression',k,r);persist();if(det===id)det=null;render();
+  toast('del',gen(k,'supprimé','supprimée'),e.title(r),{label:'Annuler',fn:()=>{S[k].splice(Math.min(i,S[k].length),0,r);log('Restauration',k,r);persist();render();toast('ok','Suppression annulée',e.title(r))}});return null}})}
+function preFor(d){const v=d.v&&veh(d.v);if(!v)return{};if(d.k==='trips')return{vehicule:v.id,kmDepart:v.km,grant:v.grant};if(d.k==='maint')return{vehicule:v.id,km:v.km,type:'Préventif'};return{vehicule:v.id,km:'',grant:v.grant}}
+
+/* ---------- actions métier ---------- */
+function mvOp(op,id){const m=find('movements',id);if(!m)return;const done=(a,t,s,kind='ok')=>{log(a,'movements',m);persist();render();toast(kind,t,s)};
+ if(op==='approve')dialog({title:`Approuver ${m.ref}`,text:`${esc(m.objet)} · ${esc(m.destination)} · départ ${fDT(m.depart)}`,submit:'Approuver',fields:[{k:'vehicule',l:'Véhicule disponible',t:'select',req:1,o:()=>S.vehicles.filter(v=>v.statut==='Disponible').map(v=>[v.id,`${v.immat} · ${v.modele}`])},{k:'chauffeur',l:'Chauffeur',t:'select',o:'drivers',req:1}],onSubmit:v=>{m.vehicule=v.vehicule;m.chauffeur=v.chauffeur;m.statut='Approuvé';done('Approbation','Demande approuvée',`${m.ref} · ${vLab(m.vehicule)} avec ${nm('drivers',m.chauffeur)}`);return null}});
+ if(op==='reject')dialog({title:`Rejeter ${m.ref}`,submit:'Rejeter',danger:true,fields:[{k:'motif',l:'Motif du rejet',t:'textarea',req:1,w:1}],onSubmit:v=>{m.motif=v.motif;m.statut='Rejeté';done('Rejet','Demande rejetée',`${m.ref} · le demandeur sera informé`,'warn');return null}});
+ if(op==='out'){const v=veh(m.vehicule);dialog({title:`Départ · ${m.ref}`,submit:'Enregistrer le départ',vals:{kmDepart:v?.km,checkout:nowLocal()},fields:[{k:'kmDepart',l:'Kilométrage au départ',t:'number',unit:'km',req:1,min:0},{k:'checkout',l:'Heure de départ',t:'datetime',req:1}],onSubmit:x=>{if(v&&x.kmDepart<v.km)return{kmDepart:`Inférieur au compteur connu (${fN(v.km)} km).`};Object.assign(m,x);m.statut='En route';if(v)v.statut='En mission';done('Départ','Départ enregistré',`${vLab(m.vehicule)} · retour attendu ${fDT(m.retour)}`);return null}})}
+ if(op==='in'){const v=veh(m.vehicule);dialog({title:`Arrivée · ${m.ref}`,submit:'Enregistrer l’arrivée',vals:{kmArrivee:'',checkin:nowLocal()},fields:[{k:'kmArrivee',l:'Kilométrage à l’arrivée',t:'number',unit:'km',req:1,min:0},{k:'checkin',l:'Heure d’arrivée',t:'datetime',req:1}],onSubmit:x=>{if(x.kmArrivee<=m.kmDepart)return{kmArrivee:`Doit dépasser le km de départ (${fN(m.kmDepart)}).`};Object.assign(m,x);m.statut='Terminé';if(v){bumpKm(v.id,x.kmArrivee);v.statut='Disponible'}
+  const t={id:uid('tr'),date:x.checkin.slice(0,10),vehicule:m.vehicule,chauffeur:m.chauffeur,trajet:`${m.objet} · ${m.destination}`,kmDepart:m.kmDepart,kmArrivee:x.kmArrivee,grant:m.grant,mouvement:m.id};S.trips.unshift(t);log('Création','trips',t);
+  done('Arrivée','Arrivée enregistrée',`Trajet de ${fN(x.kmArrivee-m.kmDepart)} km ajouté au carnet de bord`);return null}})}}
+function asOp(op,id){const a=find('assets',id);if(!a)return;const done=(act,t,s,kind='ok')=>{log(act,'assets',a);persist();render();toast(kind,t,s)};const today=dayOff(0);
+ if(op==='assign')dialog({title:`Affectation · ${a.tag}`,text:'Laissez vide pour enregistrer la restitution en stock.',submit:'Enregistrer',vals:{detenteur:a.detenteur||''},fields:[{k:'detenteur',l:'Nouveau détenteur',t:'select',o:'staff'},{k:'note',l:'Remarque (état à la remise)',t:'text',w:1}],onSubmit:v=>{const old=nm('staff',a.detenteur);a.detenteur=v.detenteur;if(v.detenteur){a.statut='En service';a.hist.unshift({d:today,a:'Affectation',x:`Remis à ${nm('staff',v.detenteur)}${old?` (précédemment ${old})`:''}. Fiche de remise signée.${v.note?' '+v.note:''}`});done('Affectation','Actif affecté',`${a.tag} remis à ${nm('staff',v.detenteur)}`)}else{a.statut='En stock';a.hist.unshift({d:today,a:'Restitution',x:`Rendu par ${old||'—'}, remis en stock.${v.note?' '+v.note:''}`});done('Restitution','Actif restitué',`${a.tag} remis en stock`)}return null}});
+ if(op==='move')dialog({title:`Transfert · ${a.tag}`,submit:'Transférer',vals:{site:''},fields:[{k:'site',l:'Site de destination',t:'select',req:1,o:()=>S.sites.filter(s=>s.id!==a.site).map(s=>[s.id,s.nom])},{k:'motif',l:'Motif',t:'text',req:1,w:1}],onSubmit:v=>{const from=nm('sites',a.site);a.site=v.site;a.hist.unshift({d:today,a:'Transfert',x:`${from} → ${nm('sites',v.site)} · ${v.motif}. Bon de transfert émis.`});done('Transfert','Transfert enregistré',`${a.tag} : ${from} → ${nm('sites',v.site)}`);return null}});
+ if(op==='verify'){a.verifie=today;a.hist.unshift({d:today,a:'Vérification physique',x:`Présent, état ${String(a.etat||'').toLowerCase()}`});done('Vérification','Actif vérifié',`${a.tag} · ${fD(today)}`)}
+ if(op==='lost')dialog({title:`Perte ou vol · ${a.tag}`,submit:'Déclarer',danger:true,vals:{date:today,lieu:nm('sites',a.site)},fields:[{k:'type',l:'Nature',t:'select',o:['Perte','Vol','Pillage'],req:1},{k:'date',l:'Date',t:'date',req:1},{k:'lieu',l:'Lieu',t:'text',req:1,w:1},{k:'description',l:'Circonstances',t:'textarea',req:1,w:1}],onSubmit:v=>{const inc={id:uid('in'),date:v.date,type:v.type,gravite:'Majeure',vehicule:'',actif:a.id,lieu:v.lieu,description:v.description,statut:'En enquête',assurance:'Déclaré'};E.incidents.onCreate(inc);S.incidents.unshift(inc);log('Création','incidents',inc);done('Déclaration','Incident déclaré',`${a.tag} marqué ${a.statut.toLowerCase()} · enquête ouverte`,'warn');return null}});
+ if(op==='dispose')dialog({title:`Cession · ${a.tag}`,text:`Financé par ${esc(nm('grants',a.grant))}. La cession suit les règles de ce bailleur.`,submit:'Enregistrer',fields:[{k:'mode',l:'Mode de cession',t:'select',req:1,w:1,o:['Transfert vers un autre projet du même bailleur','Don à un partenaire','Vente','Destruction']},{k:'appro',l:'Approbation du bailleur',t:'select',req:1,o:['En attente du bailleur','Approuvée par le bailleur']},{k:'note',l:'Référence du certificat',t:'text'}],onSubmit:v=>{a.cession={mode:v.mode,appro:v.appro};a.statut=v.appro==='Approuvée par le bailleur'?'Cédé':'En cession';a.hist.unshift({d:today,a:a.statut==='Cédé'?'Cession effectuée':'Cession proposée',x:`${v.mode} · ${v.appro}${v.note?' · '+v.note:''}`});done('Cession',a.statut==='Cédé'?'Cession enregistrée':'Cession proposée',`${a.tag} · ${v.appro.toLowerCase()}`);return null}})}
+function woOp(op,id){const w=find('maint',id);if(!w)return;
+ if(op==='start'){w.statut='En cours';woSync(w);log('Démarrage','maint',w);persist();render();toast('ok','Travaux démarrés',`${vLab(w.vehicule)} passe en maintenance`)}
+ if(op==='close')dialog({title:'Clôturer l’ordre de travail',submit:'Clôturer',vals:{cout:w.cout,km:w.km||veh(w.vehicule)?.km},fields:[{k:'cout',l:'Coût final',t:'number',unit:'USD',req:1,min:0},{k:'km',l:'Kilométrage',t:'number',unit:'km',req:1,min:0}],onSubmit:v=>{Object.assign(w,v);w.statut='Clôturé';woSync(w);log('Clôture','maint',w);persist();render();toast('ok','Ordre de travail clôturé',`${vLab(w.vehicule)} de nouveau disponible`);return null}})}
+function incOp(op,id){const x=find('incidents',id);if(!x)return;
+ if(op==='probe'){x.statut='En enquête';log('Enquête','incidents',x);persist();render();toast('ok','Enquête ouverte',E.incidents.title(x))}
+ if(op==='close')dialog({title:'Clôturer l’incident',submit:'Clôturer',vals:{assurance:x.assurance},fields:[{k:'assurance',l:'Assurance',t:'select',o:['Non applicable','Déclaré','Indemnisé'],req:1},{k:'conclusion',l:'Conclusion',t:'textarea',req:1,w:1}],onSubmit:v=>{x.assurance=v.assurance;x.description=`${x.description}\nConclusion : ${v.conclusion}`;x.statut='Clôturé';log('Clôture','incidents',x);persist();render();toast('ok','Incident clôturé',E.incidents.title(x));return null}})}
+function invOp(op,id){const a=find('assets',id);if(!a)return;if(op==='ok')return asOp('verify',id);if(op==='miss')asOp('lost',id)}
+
+function makeQR(a){const el=$('#qr');if(!el)return;el.innerHTML='';try{if(window.QRCode){new window.QRCode(el,{text:`${a.tag} | ${a.nom}`,width:140,height:140,colorDark:'#111111',colorLight:'#ffffff'});return}}catch(e){}el.innerHTML=`<span class="qrf">${esc(a.tag)}</span>`}
+
+/* ---------- comptes ---------- */
+let USERS=[];
+const roleOpts=()=>Object.keys(ROLES).map(r=>[r,ROLES[r]]);
+async function loadUsers(){const el=$('#users');if(!el)return;try{const j=await api('/api/users');USERS=j.users;el.innerHTML=`<table class="tbl stack"><thead><tr><th><span class="sb">Nom</span></th><th><span class="sb">E-mail</span></th><th><span class="sb">Rôle</span></th><th><span class="sb">Statut</span></th><th class="ra"><span class="vh">Actions</span></th></tr></thead><tbody>${USERS.map(u=>`<tr data-act="uedit" data-id="${esc(u.id)}" tabindex="0"><td data-l="Nom"><b>${esc(u.nom)}</b>${u.id===ME.id?' <span class="mut">(vous)</span>':''}</td><td data-l="E-mail">${esc(u.email)}</td><td data-l="Rôle">${esc(ROLES[u.role]||u.role)}</td><td data-l="Statut">${pill(u.actif?'Actif':'Inactif')}</td><td class="ra" data-l=""><button class="ib" data-act="uedit" data-id="${esc(u.id)}" aria-label="Modifier">${I.edit}</button></td></tr>`).join('')}</tbody></table>`}catch(e){el.innerHTML=`<p class="bad-t" style="padding:16px 18px;margin:0">${esc(e.message)}</p>`}}
+function userForm(u){dialog({title:u?`Modifier · ${u.nom}`:'Nouvel utilisateur',submit:u?'Enregistrer':'Créer le compte',vals:u?{nom:u.nom,email:u.email,role:u.role,actif:u.actif?'Oui':'Non'}:{role:'demandeur'},
+ fields:[{k:'nom',l:'Nom complet',t:'text',req:1},{k:'email',l:'E-mail',t:'email',req:1},{k:'role',l:'Rôle',t:'select',o:roleOpts,req:1},...(u?[{k:'actif',l:'Compte actif',t:'select',o:['Oui','Non'],req:1}]:[]),{k:'password',l:u?'Nouveau mot de passe (laisser vide pour ne pas changer)':'Mot de passe provisoire',t:'password',req:u?0:1,w:1}],
+ onSubmit:async v=>{if(v.password&&v.password.length<8)return{password:'8 caractères minimum.'};const body={nom:v.nom,email:v.email,role:v.role};if(v.password)body.password=v.password;if(u)body.actif=v.actif==='Oui';
+  try{if(u)await api('/api/users/'+encodeURIComponent(u.id),body,'PATCH');else await api('/api/users',body)}catch(x){return{_:x.message}}
+  toast('ok',u?'Utilisateur mis à jour':'Compte créé',`${v.nom} · ${ROLES[v.role]}`);loadUsers();if(u&&u.id===ME.id)reload();return null}})}
+function pwForm(){dialog({title:'Changer mon mot de passe',submit:'Enregistrer',fields:[{k:'current',l:'Mot de passe actuel',t:'password',req:1,w:1},{k:'next',l:'Nouveau mot de passe',t:'password',req:1},{k:'again',l:'Confirmer',t:'password',req:1}],
+ onSubmit:async v=>{if(v.next.length<8)return{next:'8 caractères minimum.'};if(v.next!==v.again)return{again:'Les deux saisies diffèrent.'};try{await api('/api/password',{current:v.current,next:v.next})}catch(x){return{_:x.message}}toast('ok','Mot de passe modifié','');return null}})}
+function toggleUmenu(){const m=$('#umenu');if(!m.hidden){m.hidden=true;$('#me').setAttribute('aria-expanded','false');return}closePop();m.innerHTML=`<div class="who"><b>${esc(ME.nom)}</b><span>${esc(ME.email)}</span><span>${esc(ROLES[ME.role]||ME.role)}</span></div><button class="btn" data-act="pw">${I.edit}Changer mon mot de passe</button><button class="btn dng" data-act="logout">${I.out}Se déconnecter</button>`;m.hidden=false;$('#me').setAttribute('aria-expanded','true')}
+const closeUmenu=()=>{const m=$('#umenu');if(m&&!m.hidden){m.hidden=true;$('#me').setAttribute('aria-expanded','false')}};
+
+/* ---------- toasts ---------- */
+function toast(t,title,sub='',act=null){const el=document.createElement('div');el.className='toast '+t;el.setAttribute('role','status');
+ el.innerHTML=`<span class="ti">${t==='del'?I.trash:t==='warn'?I.alert:I.check}</span><div class="tb"><b>${esc(title)}</b>${sub?`<span>${esc(sub)}</span>`:''}</div>${act?`<button class="ta" type="button">${esc(act.label)}</button>`:''}<button class="tx" type="button" aria-label="Fermer la notification">${I.x}</button>`;
+ let gone=false;const kill=()=>{if(gone)return;gone=true;el.classList.add('out');setTimeout(()=>el.remove(),200)};
+ el.querySelector('.tx').onclick=kill;if(act)el.querySelector('.ta').onclick=()=>{act.fn();kill()};
+ const box=$('#toasts');box.append(el);while(box.children.length>4)box.firstChild.remove();setTimeout(kill,act?7000:4500)}
+
+/* ---------- tiroir, alertes ---------- */
+function toggleRail(force){const r=$('#rail'),o=force!==undefined?force:!r.classList.contains('open');r.classList.toggle('open',o);$('#scrim').classList.toggle('open',o);document.querySelector('.menu').setAttribute('aria-expanded',o)}
+const closeRail=()=>toggleRail(false);
+function togglePop(){const p=$('#pop');if(!p.hidden)return closePop();const al=alerts();p.innerHTML=`<h2>Alertes (${al.length})</h2>${al.length?`<ul class="list">${al.map(alertLi).join('')}</ul>`:'<p class="mut">Tout est en ordre.</p>'}`;p.hidden=false;$('#bell').setAttribute('aria-expanded','true')}
+function closePop(){const p=$('#pop');if(p&&!p.hidden){p.hidden=true;$('#bell').setAttribute('aria-expanded','false')}}
+
+/* ---------- événements ---------- */
+const ACT={
+ go:d=>go(d.r),open:d=>openRec(d.k,d.id),new:d=>openForm(d.k,null,preFor(d)),edit:d=>openForm(d.k,d.id),del:d=>confirmDel(d.k,d.id),close:()=>closeDlg(),
+ sort:d=>{const s=sortSt[d.k],i=+d.i;sortSt[d.k]=s&&s.i===i?{i,d:-s.d}:{i,d:1};fillTbl(d.k)},
+ clearf:d=>{flt[d.k]={q:'',s:''};render()},
+ menu:()=>toggleRail(),bell:()=>togglePop(),
+ alert:d=>{closePop();if(d.k&&d.id)openRec(d.k,d.id);else go(d.r)},
+ mv:d=>mvOp(d.op,d.id),as:d=>asOp(d.op,d.id),wo:d=>woOp(d.op,d.id),inc:d=>incOp(d.op,d.id),inv:d=>invOp(d.op,d.id),
+ tab:d=>{ptab=d.t;render()},
+ copy:d=>{const fail=()=>toast('warn','Copie impossible ici',d.t);try{navigator.clipboard.writeText(d.t).then(()=>toast('ok','Code copié',d.t),fail)}catch(e){fail()}},
+ reset:()=>dialog({title:'Recharger le jeu d’exemple ?',text:'Toutes les données actuelles seront remplacées pour tous les utilisateurs. Le journal d’audit est conservé.',submit:'Recharger',danger:true,onSubmit:async()=>{try{await api('/api/admin/reset-demo',{})}catch(x){return{_:x.message}}det=null;Object.keys(flt).forEach(k=>delete flt[k]);await reload();toast('ok','Jeu d’exemple rechargé','');return null}}),
+ umenu:()=>toggleUmenu(),pw:()=>{closeUmenu();pwForm()},logout:async()=>{closeUmenu();try{await api('/api/logout',{})}catch(e){}ME=null;location.hash='';location.reload()},
+ unew:()=>userForm(null),uedit:d=>{const u=USERS.find(x=>x.id===d.id);if(u)userForm(u)}
+};
+document.addEventListener('click',e=>{const p=$('#pop');if(!p.hidden&&!e.target.closest('#pop')&&!e.target.closest('#bell'))closePop();if(!e.target.closest('#umenu')&&!e.target.closest('#me'))closeUmenu();
+ if(e.target.id==='modal'){closeDlg();return}
+ const b=e.target.closest('[data-act]');if(!b)return;const f=ACT[b.dataset.act];if(f){e.stopPropagation();f(b.dataset,b,e)}});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){if(!$('#modal').hidden)closeDlg();else if(!$('#pop').hidden)closePop();else if(!$('#umenu').hidden)closeUmenu();else closeRail();return}
+ if((e.key==='Enter'||e.key===' ')&&e.target.matches('tr[data-act]')){e.preventDefault();e.target.click()}
+ if(e.key==='Tab'&&!$('#modal').hidden){const f=[...$('#modal').querySelectorAll('button,input,select,textarea')].filter(x=>!x.disabled);if(!f.length)return;const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}});
+document.addEventListener('input',e=>{const k=e.target.dataset.q;if(k){(flt[k]||(flt[k]={q:'',s:''})).q=e.target.value;fillTbl(k)}});
+document.addEventListener('change',e=>{const k=e.target.dataset.s;if(k){(flt[k]||(flt[k]={q:'',s:''})).s=e.target.value;fillTbl(k)}if(e.target.dataset.site){invSite=e.target.value;render()}});
+
+async function boot(){try{const b=await api('/api/bootstrap');applyBoot(b);$('#login').hidden=true;render()}catch(e){if(!ME)showLogin(/Session/.test(e.message)?'':e.message)}}
+$('#login-f').addEventListener('submit',async e=>{e.preventDefault();const sb=e.target.querySelector('button[type=submit]');sb.disabled=true;$('#l-err').textContent='';
+ try{await api('/api/login',{email:$('#l-email').value,password:$('#l-pw').value});$('#l-pw').value='';await boot()}catch(x){$('#l-err').textContent=x.message}sb.disabled=false});
+let lastFetch=0;
+async function refresh(){if(!ME||inflight||!$('#modal').hidden||document.hidden)return;const ae=document.activeElement;if(ae&&/INPUT|SELECT|TEXTAREA/.test(ae.tagName))return;lastFetch=Date.now();
+ try{const b=await api('/api/bootstrap');if(inflight||!$('#modal').hidden)return;const d=JSON.stringify(b.data),a=JSON.stringify((b.audit||[])[0]||null);if(d!==lastData||a!==lastAudit){applyBoot(b);render()}}catch(e){}}
+setInterval(refresh,30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+window.addEventListener('focus',()=>{if(Date.now()-lastFetch>5000)refresh()});
+boot();
+}
+</script>
+</body>
+</html>
