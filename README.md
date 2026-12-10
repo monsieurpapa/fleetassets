@@ -33,6 +33,11 @@ PostgreSQL
 - **Clôture de grant** : actifs et véhicules financés par un grant, avec les champs demandés par les bailleurs, un rappel indicatif de la règle de cession du bailleur et un certificat de cession imprimable par actif.
 - **Exports** : Excel sur chaque registre et chaque rapport (SheetJS chargé à la demande, CSV si indisponible) ; impression ou PDF via la mise en page d'impression du navigateur. Chaque export est inscrit au journal d'audit.
 
+## Règles des bailleurs et photos
+
+- **Règles par bailleur** (Paramètres, onglet Règles des bailleurs) : seuil d'immobilisation et devise, articles attractifs, fréquence d'inventaire, accord écrit avant cession, délai du plan de cession, durée de conservation, photo du reçu obligatoire. La règle « Par défaut » couvre les bailleurs sans règle propre. Elles déterminent la classe de chaque actif, les actifs à revérifier, l'alerte de plan de cession, l'exigence de référence d'accord à la cession et la photo obligatoire des pleins. Valeurs initiales tirées des textes publics des bailleurs, à confirmer dans les accords.
+- **Photos** des reçus de carburant et des incidents : réduites dans le navigateur (1 600 px, JPEG), stockées dans PostgreSQL (table `files`, 5 Mo maximum), servies uniquement aux utilisateurs connectés.
+
 ## Rôles
 
 | Rôle | Droits |

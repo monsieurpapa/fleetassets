@@ -3,8 +3,9 @@ const express = require('express');
 const cookieParser = require('cookie-parser');
 const { pool, migrate, tx } = require('./db');
 const auth = require('./auth');
-const { ENTITIES, ROLES, ROLE_HELP, VALIDATORS, permsFor, check, fieldsAllowed } = require('./perms');
-const { seedDemo } = require('./seed');
+const { ENTITIES, PHOTO_ENTITIES, ROLES, ROLE_HELP, VALIDATORS, permsFor, can, check, fieldsAllowed } = require('./perms');
+const { seedDemo, ensureDonors } = require('./seed');
+const crypto = require('crypto');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -13,7 +14,7 @@ const fail = (status, message) => Object.assign(new Error(message), { status });
 
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
-app.use(express.json({ limit: '2mb' }));
+app.use(express.json({ limit: '8mb' }));
 app.use(cookieParser());
 app.use((req, res, next) => {
   res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'X-Frame-Options': 'SAMEORIGIN' });
@@ -47,6 +48,7 @@ app.get('/api/bootstrap', ah(async (req, res) => {
   const data = Object.fromEntries(ENTITIES.map(e => [e, []]));
   rows.forEach(r => { if (data[r.entity]) data[r.entity].push(r.data); });
   const a = await pool.query('select t, user_nom, action, entity, label from audit order by id desc limit 400');
+  const f = await pool.query('select id, entity, record_id, nom, size, created_at, created_by, created_by_nom from files order by created_at');
   res.json({
     me: auth.pub(req.user),
     perms: permsFor(req.user.role),
@@ -54,7 +56,8 @@ app.get('/api/bootstrap', ah(async (req, res) => {
     roles: ROLES,
     roleHelp: ROLE_HELP,
     data,
-    audit: a.rows.map(x => ({ t: x.t, u: x.user_nom, a: x.action, e: x.entity, l: x.label }))
+    audit: a.rows.map(x => ({ t: x.t, u: x.user_nom, a: x.action, e: x.entity, l: x.label })),
+    files: f.rows
   });
 }));
 
@@ -120,6 +123,42 @@ app.post('/api/sync', ah(async (req, res) => {
   res.json({ saved });
 }));
 
+/* ---------- photos (reçus de carburant, incidents) ---------- */
+const MAX_PHOTO = 5 * 1024 * 1024;
+app.post('/api/files', ah(async (req, res) => {
+  const { entity, recordId, nom, mime, data } = req.body || {};
+  if (!PHOTO_ENTITIES.includes(entity)) throw fail(400, 'Les photos ne sont acceptées que pour les pleins et les incidents.');
+  if (!can(req.user.role, entity, 'c') && !can(req.user.role, entity, 'u')) throw fail(403, 'Votre rôle ne permet pas d’ajouter des photos ici.');
+  if (typeof recordId !== 'string' || !recordId) throw fail(400, 'Photo refusée : enregistrement non précisé. Rechargez la page.');
+  if (!/^image\/(jpeg|png|webp)$/.test(String(mime))) throw fail(400, 'Format refusé : envoyez une photo JPEG, PNG ou WebP.');
+  const buf = Buffer.from(String(data || ''), 'base64');
+  if (!buf.length) throw fail(400, 'Photo vide : choisissez à nouveau le fichier.');
+  if (buf.length > MAX_PHOTO) throw fail(400, 'Photo trop lourde (5 Mo maximum) : reprenez-la en qualité normale.');
+  const id = 'ph' + crypto.randomBytes(8).toString('hex');
+  const name = String(nom || 'photo.jpg').slice(0, 120);
+  await pool.query('insert into files (id, entity, record_id, nom, mime, size, data, created_by, created_by_nom) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)',
+    [id, entity, recordId, name, mime, buf.length, buf, req.user.id, req.user.nom]);
+  await pool.query('insert into audit (user_id, user_nom, action, entity, label) values ($1, $2, $3, $4, $5)', [req.user.id, req.user.nom, 'Photo ajoutée', entity === 'fuel' ? 'Plein' : 'Incident', name]);
+  const { rows } = await pool.query('select id, entity, record_id, nom, size, created_at, created_by, created_by_nom from files where id = $1', [id]);
+  res.json({ file: rows[0] });
+}));
+
+app.get('/api/files/:id', ah(async (req, res) => {
+  const { rows } = await pool.query('select mime, data from files where id = $1', [req.params.id]);
+  if (!rows[0]) throw fail(404, 'Photo introuvable : elle a peut-être été supprimée.');
+  res.set('Cache-Control', 'private, max-age=86400').type(rows[0].mime).send(rows[0].data);
+}));
+
+app.delete('/api/files/:id', ah(async (req, res) => {
+  const { rows } = await pool.query('select entity, nom, created_by from files where id = $1', [req.params.id]);
+  const f = rows[0];
+  if (!f) throw fail(404, 'Photo introuvable : elle a peut-être déjà été supprimée.');
+  if (f.created_by !== req.user.id && !can(req.user.role, f.entity, 'd')) throw fail(403, 'Seule la personne qui a ajouté la photo ou la logistique peut la supprimer.');
+  await pool.query('delete from files where id = $1', [req.params.id]);
+  await pool.query('insert into audit (user_id, user_nom, action, entity, label) values ($1, $2, $3, $4, $5)', [req.user.id, req.user.nom, 'Photo supprimée', f.entity === 'fuel' ? 'Plein' : 'Incident', f.nom]);
+  res.json({ ok: true });
+}));
+
 /* ---------- utilisateurs (administrateurs) ---------- */
 app.get('/api/users', auth.adminOnly, ah(async (req, res) => {
   const { rows } = await pool.query('select id, email, nom, role, actif, created_at from users order by created_at');
@@ -168,6 +207,7 @@ app.patch('/api/users/:id', auth.adminOnly, ah(async (req, res) => {
 app.post('/api/admin/reset-demo', auth.adminOnly, ah(async (req, res) => {
   await tx(async c => {
     await c.query('delete from records');
+    await c.query('delete from files');
     await seedDemo(c);
     await c.query('insert into audit (user_id, user_nom, action, entity, label) values ($1, $2, $3, $4, $5)', [req.user.id, req.user.nom, 'Réinitialisation', 'Données', 'Jeu d’exemple rechargé']);
   });
@@ -217,6 +257,7 @@ async function start() {
     await tx(c => seedDemo(c));
     console.log('Jeu de données d’exemple chargé.');
   }
+  if (await tx(c => ensureDonors(c))) console.log('Règles des bailleurs chargées.');
   await ensureUsers();
   app.listen(PORT, () => console.log(`Parc & Actifs à l’écoute sur le port ${PORT}`));
 }

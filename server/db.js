@@ -33,6 +33,19 @@ async function migrate() {
     create index if not exists records_entity_created on records (entity, created_at desc);
     create unique index if not exists movements_ref_unique on records ((data->>'ref')) where entity = 'movements';
     create unique index if not exists assets_tag_unique on records ((data->>'tag')) where entity = 'assets';
+    create table if not exists files (
+      id text primary key,
+      entity text not null,
+      record_id text not null,
+      nom text,
+      mime text not null,
+      size int not null,
+      data bytea not null,
+      created_at timestamptz not null default now(),
+      created_by text,
+      created_by_nom text
+    );
+    create index if not exists files_record on files (entity, record_id);
     create table if not exists audit (
       id bigserial primary key,
       t timestamptz not null default now(),

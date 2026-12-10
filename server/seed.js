@@ -76,11 +76,23 @@ function seed(){
  };
 }
 
+// Règles par bailleur. Valeurs issues des textes publics des bailleurs ; à confirmer avec les accords de subvention.
+function seedDonors() {
+  return [
+    { id: 'r0', nom: 'Par défaut', seuil: 500, devise: 'USD', taux: 1, attractifs: 'Oui', inventaireMois: 12, approbationCession: 'Non', planCessionJours: '', conservationAns: 5, recuObligatoire: 'Non', destination: 'Selon la politique interne de l’organisation (à préciser).', note: 'Appliquée aux grants dont le bailleur n’a pas de règle propre. Valeurs à valider avec la direction.' },
+    { id: 'r1', nom: 'ECHO', seuil: 1000, devise: 'EUR', taux: 1.08, attractifs: 'Oui', inventaireMois: 12, approbationCession: 'Oui', planCessionJours: '', conservationAns: '', recuObligatoire: 'Non', destination: 'Transfert prioritaire vers une autre action financée par ECHO ; autre destinataire avec l’accord d’ECHO. Articles de moins de 1 000 € conservables.', note: 'Lignes directrices partenaires ECHO. Taux de change indicatif, à mettre à jour.' },
+    { id: 'r2', nom: 'FCDO', seuil: 500, devise: 'GBP', taux: 1.27, attractifs: 'Oui', inventaireMois: 12, approbationCession: 'Oui', planCessionJours: 14, conservationAns: 5, recuObligatoire: 'Non', destination: 'Le FCDO reste propriétaire jusqu’à son accord écrit de cession.', note: 'Guide FCDO des actifs. Taux de change indicatif, à mettre à jour.' },
+    { id: 'r3', nom: 'Fonds US', seuil: 10000, devise: 'USD', taux: 1, attractifs: 'Non', inventaireMois: 24, approbationCession: 'Oui', planCessionJours: '', conservationAns: '', recuObligatoire: 'Non', destination: 'Instructions du bailleur au-delà de 10 000 $ par article ; sans réponse sous 120 jours, conservation ou vente possible.', note: '2 CFR 200.313 (révision 2024).' },
+    { id: 'r4', nom: 'UNHCR', seuil: '', devise: 'USD', taux: 1, attractifs: 'Oui', inventaireMois: 12, approbationCession: 'Oui', planCessionJours: '', conservationAns: 6, recuObligatoire: 'Non', destination: 'Selon l’accord de partenariat ; achat de véhicule soumis à autorisation préalable.', note: 'Orientations UNHCR pour les partenaires. Seuil vide : celui de la règle par défaut s’applique.' }
+  ];
+}
+
 const { ENTITIES } = require('./perms');
 
 // Insère les enregistrements en gardant l'ordre du jeu d'exemple (plus récent en premier).
 async function seedDemo(c) {
   const data = seed();
+  data.donors = seedDonors();
   for (const e of ENTITIES) {
     const list = data[e] || [];
     for (let i = 0; i < list.length; i++) {
@@ -95,4 +107,14 @@ async function seedDemo(c) {
   }
 }
 
-module.exports = { seedDemo };
+async function ensureDonors(c) {
+  const { rows } = await c.query("select count(*)::int as n from records where entity = 'donors'");
+  if (rows[0].n) return false;
+  const list = seedDonors();
+  for (let i = 0; i < list.length; i++) {
+    await c.query("insert into records (entity, id, data, created_at) values ('donors', $1, $2, now() - make_interval(secs => $3)) on conflict do nothing", [list[i].id, list[i], i]);
+  }
+  return true;
+}
+
+module.exports = { seedDemo, ensureDonors };
