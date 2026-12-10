@@ -225,6 +225,43 @@ button.me:hover{background:var(--soft)}
 .umenu .who span{color:var(--mut);font-size:14px;overflow-wrap:anywhere}
 .umenu .btn{width:100%;justify-content:flex-start;border-color:transparent}
 #dlg-err{margin-top:12px;font-size:14px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
+.ctl label{display:grid;gap:4px;font-size:14px;font-weight:500}
+.ctl input,.ctl select{min-width:12em}
+.shares{display:grid;gap:12px}
+.share{display:grid;grid-template-columns:minmax(9em,14em) minmax(0,1fr) 7.5em;gap:14px;align-items:center;font-size:15px}
+.share .trk{height:16px}
+.share .trk i{background:var(--ink)}
+.share .num b{display:block}
+.share .num span{color:var(--mut);font-size:13px}
+.figs{display:flex;flex-wrap:wrap;gap:10px 28px;margin:0 0 14px}
+.figs div{display:grid}
+.figs b{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.15}
+.figs span{color:var(--mut);font-size:14px}
+.tbl tfoot td{font-weight:600;border-top:2px solid var(--line);border-bottom:0}
+#print{display:none}
+.cert{font:15px/1.5 Barlow,system-ui,sans-serif;color:#000;max-width:720px;margin:0 auto}
+.cert h1{font-size:26px;margin:0 0 4px}
+.cert .kv{margin:18px 0}
+.cert .line{border-bottom:1px solid #000;min-height:28px}
+.sign{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:36px}
+.sign div{border-top:1px solid #000;padding-top:6px;font-size:13px;min-height:90px}
+@media print{
+:root{color-scheme:light}
+body{background:#fff}
+.rail,.top,.scrim,#toasts,.acts,.ctl,.no-print,.ra{display:none!important}
+.app{display:block}
+.view{padding:0;max-width:none}
+.panel{border-color:#bbb;break-inside:avoid}
+.tbl{font-size:12px}
+.stack thead{display:table-header-group}
+.stack tr{display:table-row}
+.stack td{display:table-cell;text-align:left}
+.stack td.num{text-align:right}
+.stack td::before{content:none}
+body.printing .app,body.printing .modal,body.printing .login{display:none!important}
+body.printing #print{display:block}
+}
 #toasts{position:fixed;right:16px;bottom:16px;z-index:40;display:grid;gap:8px;width:min(390px,calc(100% - 32px))}
 .toast{display:flex;gap:12px;align-items:flex-start;background:var(--rail);color:#f1f5f3;border-radius:10px;padding:12px 8px 12px 14px;box-shadow:0 10px 28px rgba(0,0,0,.28);animation:tin .2s ease-out;border:1px solid color-mix(in srgb,#fff 14%,var(--rail))}
 .toast.out{opacity:0;transform:translateY(6px);transition:all .18s}
@@ -294,6 +331,7 @@ button.me:hover{background:var(--soft)}
   </div>
 </div>
 <div class="modal" id="modal" hidden></div>
+<div id="print" aria-hidden="true"></div>
 <div class="login" id="login" hidden>
   <form class="lcard" id="login-f" novalidate>
     <div class="brand"><svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="9" fill="#ff4f00"/><path d="M9 26h20M12 26l3-11h8l3 11" fill="none" stroke="#111" stroke-width="2.6" stroke-linejoin="round"/><circle cx="19" cy="11" r="2.4" fill="#111"/></svg><div><b>Parc &amp; Actifs</b><span>Flotte et actifs, RDC</span></div></div>
@@ -355,7 +393,11 @@ const I={
  home:ic('<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'),
  move:ic('<path d="M4 12h14M14 6l6 6-6 6"/>'),
  hand:ic('<path d="M7 11V6a2 2 0 0 1 4 0v5M11 10V4a2 2 0 0 1 4 0v6M15 10V6a2 2 0 0 1 4 0v8a7 7 0 0 1-7 7h-1a7 7 0 0 1-6-3.4L3 14a2 2 0 0 1 3.4-2L7 13"/>'),
- out:ic('<path d="M14 3h7v7M21 3l-9 9M5 5h5M5 5v14h14v-5"/>')
+ out:ic('<path d="M14 3h7v7M21 3l-9 9M5 5h5M5 5v14h14v-5"/>'),
+ chart:ic('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
+ file:ic('<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h6"/>'),
+ sheet:ic('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/>'),
+ printer:ic('<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3"/><rect x="7" y="14" width="10" height="7"/>')
 };
 
 /* ---------- état partagé (serveur) ---------- */
@@ -435,6 +477,7 @@ const E={
   fields:[{k:'demandeur',l:'Demandeur',t:'select',o:'staff',req:1},{k:'grant',l:'Code grant',t:'select',o:'grants',req:1},{k:'objet',l:'Objet de la mission',t:'text',req:1},{k:'destination',l:'Destination',t:'text',req:1},{k:'depart',l:'Départ prévu',t:'datetime',req:1},{k:'retour',l:'Retour prévu',t:'datetime',req:1},{k:'passagers',l:'Passagers',t:'number',min:0,def:1},{k:'note',l:'Remarques',t:'textarea',w:1}],
   cols:[{l:'Réf.',v:r=>`<b class="tag">${esc(r.ref)}</b>`,s:r=>r.ref},{l:'Objet',v:r=>esc(r.objet)},{l:'Destination',v:r=>esc(r.destination)},{l:'Départ prévu',v:r=>fDT(r.depart),s:r=>r.depart},{l:'Véhicule',v:r=>esc(vLab(r.vehicule))||dash},{l:'Statut',v:r=>pill(isLate(r)?'En retard':r.statut),s:r=>r.statut}],
   onCreate:r=>{r.ref=nextCode('movements','ref','MVT-');r.statut='Demandé'},
+  xpre:[{k:'ref',l:'Réf.'},{k:'statut',l:'Statut'},{k:'vehicule',l:'Véhicule',t:'select',o:'vehicles'},{k:'chauffeur',l:'Chauffeur',t:'select',o:'drivers'},{k:'checkout',l:'Départ réel',t:'datetime'},{k:'kmDepart',l:'Km départ',t:'number'},{k:'checkin',l:'Arrivée réelle',t:'datetime'},{k:'kmArrivee',l:'Km arrivée',t:'number'},{k:'motif',l:'Motif de rejet'}],
   validate:v=>{const e={};if(v.depart&&v.retour&&parseD(v.retour)<=parseD(v.depart))e.retour='Le retour doit être après le départ.';return e},
   top:()=>roadPanel('Suivi sécurité : véhicules sur la route')},
  trips:{n:'Trajet',none:'Aucun trajet enregistré',nw:'Nouveau trajet',route:'carnet',desc:'Carnet de bord digital. Les trajets s’ajoutent automatiquement au retour d’une mission.',
@@ -465,6 +508,7 @@ const E={
   title:r=>r.tag||'Actif',sub:r=>`${esc(r.nom)}, ${esc(String(r.categorie).toLowerCase())}`,
   fields:[{k:'nom',l:'Désignation',t:'text',req:1,w:1},{k:'categorie',l:'Catégorie',t:'select',o:['Informatique','Télécommunication','Énergie','Mobilier','Équipement terrain','Autre'],req:1},{k:'attractif',l:'Article attractif',t:'select',o:['Non','Oui'],def:'Non'},{k:'marque',l:'Marque',t:'text'},{k:'serie',l:'N° de série',t:'text'},{k:'dateAchat',l:'Date d’achat',t:'date',req:1},{k:'cout',l:'Coût d’achat',t:'number',unit:'USD',req:1,min:0},{k:'grant',l:'Financé par',t:'select',o:'grants',req:1},{k:'site',l:'Site',t:'select',o:'sites',req:1},{k:'detenteur',l:'Détenteur',t:'select',o:'staff'},{k:'etat',l:'État',t:'select',o:['Bon','Moyen','Mauvais'],def:'Bon'},{k:'statut',l:'Statut',t:'select',o:['En service','En stock','Perdu','Volé','En cession','Cédé'],req:1,def:'En service'}],
   cols:[{l:'Étiquette',v:r=>`<b class="tag">${esc(r.tag)}</b>`,s:r=>r.tag},{l:'Désignation',v:r=>esc(r.nom)},{l:'Catégorie',v:r=>esc(r.categorie)},{l:'Site',v:r=>esc(nm('sites',r.site))},{l:'Détenteur',v:r=>esc(nm('staff',r.detenteur))||dash},{l:'Coût',v:r=>usd(r.cout),n:1,s:r=>+r.cout},{l:'Statut',v:r=>pill(r.statut),s:r=>r.statut}],
+  xpre:[{k:'tag',l:'Étiquette'},{k:'verifie',l:'Dernière vérification',t:'date'}],
   onCreate:r=>{r.tag=nextCode('assets','tag','AST-');r.verifie='';r.hist=[{d:dayOff(0),a:'Enregistrement',x:'Ajouté au registre'}];if(r.detenteur)r.hist.unshift({d:dayOff(0),a:'Affectation',x:`Remis à ${nm('staff',r.detenteur)}`})}},
  grants:{n:'Grant',none:'Aucun grant enregistré',nw:'Nouveau grant',route:'parametres',noDetail:1,desc:'',title:r=>r.code,
   fields:[{k:'code',l:'Code du grant',t:'text',req:1},{k:'bailleur',l:'Bailleur',t:'select',o:['ECHO','FCDO','UNHCR','Fonds US','Gouvernement néerlandais','Fonds commun ONU','UNICEF','Start Fund','DEC','Fonds propres','Autre'],req:1},{k:'fin',l:'Date de fin',t:'date'}],
@@ -480,7 +524,7 @@ function bumpKm(id,km){const v=veh(id);if(v&&+km>+v.km)v.km=+km}
 function woSync(r){const v=veh(r.vehicule);if(!v)return;if(r.statut==='En cours')v.statut='En maintenance';if(r.statut==='Clôturé'){if(r.type==='Préventif')v.dernierService=+r.km||v.km;if(v.statut==='En maintenance')v.statut='Disponible';bumpKm(v.id,r.km)}}
 
 /* ---------- navigation ---------- */
-const NAV=[['Pilotage',[['dashboard','Tableau de bord','dash']]],['Flotte',[['vehicules','Véhicules','car'],['mouvements','Mouvements','route'],['carnet','Carnet de bord','book'],['carburant','Carburant','fuel'],['maintenance','Maintenance','wrench'],['incidents','Incidents','alert'],['chauffeurs','Chauffeurs','user']]],['Actifs',[['actifs','Registre des actifs','box'],['inventaire','Inventaire','clip']]],['Administration',[['parametres','Paramètres','cog'],['journal','Journal d’audit','log'],['utilisateurs','Utilisateurs','user']]]];
+const NAV=[['Pilotage',[['dashboard','Tableau de bord','dash']]],['Flotte',[['vehicules','Véhicules','car'],['mouvements','Mouvements','route'],['carnet','Carnet de bord','book'],['carburant','Carburant','fuel'],['maintenance','Maintenance','wrench'],['incidents','Incidents','alert'],['chauffeurs','Chauffeurs','user']]],['Rapports',[['couts','Coût par km et grant','chart'],['cloture','Clôture de grant','file']]],['Actifs',[['actifs','Registre des actifs','box'],['inventaire','Inventaire','clip']]],['Administration',[['parametres','Paramètres','cog'],['journal','Journal d’audit','log'],['utilisateurs','Utilisateurs','user']]]];
 const RT={};NAV.forEach(([g,items])=>items.forEach(([r,l])=>RT[r]={g,l}));
 const entOf=r=>Object.keys(E).find(k=>E[k].route===r&&!E[k].noDetail);
 let route=(location.hash.slice(1)||'dashboard');if(!RT[route])route='dashboard';
@@ -507,7 +551,7 @@ function render(){
 
 /* ---------- liste générique ---------- */
 function vList(k){const e=E[k],f=flt[k]||(flt[k]={q:'',s:''}),sf=e.status&&e.fields.find(x=>x.k===e.status);
- return `<div class="head"><div><h1>${esc(RT[e.route].l)}</h1><p class="sub">${esc(e.desc)}</p></div><div class="acts">${can(k,'c')?`<button class="btn pri" data-act="new" data-k="${k}">${I.plus}${esc(e.nw)}</button>`:''}</div></div>
+ return `<div class="head"><div><h1>${esc(RT[e.route].l)}</h1><p class="sub">${esc(e.desc)}</p></div><div class="acts"><button class="btn" data-act="xls" data-k="${k}">${I.sheet}Exporter en Excel</button>${can(k,'c')?`<button class="btn pri" data-act="new" data-k="${k}">${I.plus}${esc(e.nw)}</button>`:''}</div></div>
  ${e.top?e.top():''}
  <div class="panel flush"><div class="tools"><label class="srch"><span class="vh">Rechercher</span>${I.search}<input type="search" id="q-${k}" data-q="${k}" placeholder="Rechercher…" value="${esc(f.q)}" autocomplete="off"></label>${sf?`<label class="fsel"><span class="vh">Filtrer par statut</span><select id="s-${k}" data-s="${k}"><option value="">Tous les statuts</option>${sf.o.map(o=>`<option${o===f.s?' selected':''}>${esc(o)}</option>`).join('')}</select></label>`:''}<span class="cnt" id="c-${k}"></span></div><div id="tbl-${k}" class="tw"></div></div>`}
 function rowsOf(k){const e=E[k],f=flt[k]||{q:'',s:''};let rows=S[k].slice();if(f.s)rows=rows.filter(r=>r[e.status]===f.s);if(f.q){const q=norm(f.q.trim());rows=rows.filter(r=>norm(e.cols.map(c=>strip(c.v(r))).join(' ')).includes(q))}const so=sortSt[k];if(so){const c=e.cols[so.i],g=c.s||(r=>strip(c.v(r)));rows.sort((a,b)=>{const x=g(a),y=g(b);return(x>y?1:x<y?-1:0)*so.d})}return rows}
@@ -577,6 +621,41 @@ const alertLi=a=>`<li><button class="row" data-act="alert" ${a.go[1]?`data-k="${
 
 /* ---------- vues ---------- */
 const kpi=(v,l,r,sub)=>`<${r?'button':'div'} class="kpi"${r?` data-act="go" data-r="${r}"`:''}><b>${v}</b><span>${esc(l)}</span>${sub?`<em>${esc(sub)}</em>`:''}</${r?'button':'div'}>`;
+/* ---------- rapports ---------- */
+const MOIS_L=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const monthLabel=m=>{const [y,mo]=m.split('-').map(Number);return `${MOIS_L[mo-1]} ${y}`};
+let repMonth=dayOff(0).slice(0,7),repGrant='';
+const kmOf=t=>Math.max(0,(+t.kmArrivee||0)-(+t.kmDepart||0));
+// Coûts du mois par véhicule (carburant + entretiens hors planifiés) ÷ km parcourus = coût/km ;
+// chaque grant reçoit les km de ses trajets × coût/km. Un véhicule sans km dans le mois est imputé à son grant de financement.
+function costData(month){
+ const inM=d=>String(d||'').slice(0,7)===month;
+ const veh=S.vehicles.map(v=>{
+  const fuel=S.fuel.filter(f=>f.vehicule===v.id&&inM(f.date)).reduce((a,f)=>a+(+f.montant||0),0);
+  const mt=S.maint.filter(w=>w.vehicule===v.id&&inM(w.date)&&w.statut!=='Planifié').reduce((a,w)=>a+(+w.cout||0),0);
+  const tr=S.trips.filter(t=>t.vehicule===v.id&&inM(t.date)),km=tr.reduce((a,t)=>a+kmOf(t),0),byG={};
+  tr.forEach(t=>{const g=t.grant||v.grant;byG[g]=(byG[g]||0)+kmOf(t)});
+  const cost=fuel+mt;return {v,fuel,mt,cost,km,cpk:km?cost/km:null,byG}});
+ const G={},get=g=>G[g]||(G[g]={g,km:0,cost:0,direct:0});
+ veh.forEach(x=>{if(x.km)Object.entries(x.byG).forEach(([g,k])=>{const o=get(g);o.km+=k;o.cost+=k*x.cpk});else if(x.cost){const o=get(x.v.grant);o.cost+=x.cost;o.direct+=x.cost}});
+ const grants=Object.values(G).sort((a,b)=>b.cost-a.cost),total=veh.reduce((a,x)=>a+x.cost,0),km=veh.reduce((a,x)=>a+x.km,0);
+ return {veh,grants,total,km}}
+const DONOR_NOTE={'ECHO':'ECHO : transfert prioritaire vers une autre action ECHO ; conservation libre sous 1 000 € par article.','FCDO':'FCDO : le bailleur reste propriétaire jusqu’à son accord écrit ; plan de cession à soumettre avant la fin du projet.','Fonds US':'Fonds US (2 CFR 200.313) : instructions du bailleur requises au-delà de 10 000 $ par article ; inventaire au moins tous les deux ans.','UNHCR':'UNHCR : selon l’accord de partenariat ; vérification annuelle des biens prêtés.'};
+const xlsxReady=()=>window.XLSX?Promise.resolve(window.XLSX):new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=()=>ok(window.XLSX);sc.onerror=()=>ko(new Error('Bibliothèque Excel indisponible'));document.head.append(sc)});
+const fname=s=>norm(s).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+async function exportXlsx(name,sheets){
+ try{const X=await xlsxReady();const wb=X.utils.book_new();sheets.forEach(sh=>{const ws=X.utils.aoa_to_sheet(sh.rows);ws['!cols']=sh.rows[0].map((_,i)=>({wch:Math.min(45,Math.max(8,...sh.rows.map(r=>String(r[i]??'').length))+2)}));X.utils.book_append_sheet(wb,ws,sh.n.slice(0,31))});X.writeFile(wb,`${fname(name)}.xlsx`);toast('ok','Fichier Excel téléchargé',`${fname(name)}.xlsx`)}
+ catch(e){const rows=sheets[0].rows,csv=rows.map(r=>r.map(c=>`"${String(c??'').replace(/"/g,'""')}"`).join(';')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'}));a.download=`${fname(name)}.csv`;a.click();toast('warn','Export en CSV','Excel n’a pas pu se charger : le fichier CSV s’ouvre aussi dans Excel.')}}
+const rawVal=(f,v)=>{if(v===''||v==null)return '';if(f.t==='select'&&typeof f.o==='string')return f.o==='vehicles'?vLab(v):f.o==='assets'?(find('assets',v)?.tag||''):nm(f.o,v);if(f.t==='number')return +v;if(f.t==='datetime')return String(v).replace('T',' ');return v};
+function exportList(k){const e=E[k],F=[...(e.xpre||[]),...e.fields],rows=rowsOf(k);const head=F.map(f=>f.l),body=rows.map(r=>F.map(f=>rawVal(f,r[f.k])));
+ if(k==='fuel'){head.push('L/100 km');rows.forEach((r,i)=>{const c=conso(r);body[i].push(c?+c.toFixed(1):'')})}
+ if(k==='trips'){head.push('Distance (km)');rows.forEach((r,i)=>body[i].push(kmOf(r)))}
+ exportXlsx(`${RT[e.route].l} ${dayOff(0)}`,[{n:RT[e.route].l,rows:[head,...body]}]);const x={t:nowLocal(),u:ME?ME.nom:'',a:'Export Excel',e:RT[e.route].l,l:`${rows.length} lignes`};S.audit.unshift(x);pendAudit.push(x);persist()}
+function printDoc(html){$('#print').innerHTML=html;document.body.classList.add('printing');const done=()=>{document.body.classList.remove('printing');$('#print').innerHTML='';window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done);window.print();setTimeout(()=>{if(document.body.classList.contains('printing'))done()},60000)}
+function certHtml(a){const g=find('grants',a.grant),c=a.cession||{};return `<div class="cert"><h1>Certificat de cession d’actif</h1><p>Établi le ${fD(dayOff(0))} pour la clôture du grant ${esc(g?.code||'')} (${esc(g?.bailleur||'')}).</p>
+ <dl class="kv"><dt>Étiquette</dt><dd>${esc(a.tag)}</dd><dt>Désignation</dt><dd>${esc(a.nom)}</dd><dt>Marque et n° de série</dt><dd>${esc([a.marque,a.serie].filter(Boolean).join(', '))||'—'}</dd><dt>Date et coût d’achat</dt><dd>${fD(a.dateAchat)}, ${usd(a.cout)}</dd><dt>Site actuel</dt><dd>${esc(nm('sites',a.site))}</dd><dt>État</dt><dd>${esc(a.etat||'')}</dd><dt>Mode de cession</dt><dd>${esc(c.mode||'')||'<div class="line"></div>'}</dd><dt>Accord du bailleur</dt><dd>${esc(c.appro||'')||'<div class="line"></div>'}</dd><dt>Bénéficiaire</dt><dd><div class="line"></div></dd><dt>Adresse du bénéficiaire</dt><dd><div class="line"></div></dd></dl>
+ <p>Le bénéficiaire reconnaît avoir reçu l’actif décrit ci-dessus dans l’état indiqué.</p>
+ <div class="sign"><div>Responsable logistique<br>Nom, date et signature</div><div>Directeur pays<br>Nom, date et signature</div><div>Bénéficiaire<br>Nom, date et signature</div></div></div>`}
 const VIEWS={
  dashboard:()=>{
   const V=S.vehicles,n=V.length,c=s=>V.filter(v=>v.statut===s).length,dispo=c('Disponible');
@@ -591,6 +670,25 @@ const VIEWS={
   <div class="two"><section class="panel"><h2>Sur la route maintenant</h2>${road.length?`<ul class="list">${road.map(roadLi).join('')}</ul>`:'<p class="mut">Aucun véhicule sur la route.</p>'}</section><section class="panel"><h2>Alertes</h2>${al.length?`<ul class="list">${al.slice(0,6).map(alertLi).join('')}</ul>`:'<p class="mut">Aucune alerte.</p>'}</section></div>
   <section class="panel"><h2>Consommation par véhicule</h2><p class="sub" style="margin:-6px 0 12px">Moyenne d’un plein à l’autre, en L/100 km. Le trait orange marque la référence du véhicule.</p><div class="bars">${per.map(x=>{const bad=x.v.consoRef&&x.a>x.v.consoRef*1.2;return `<div class="bar-r"><button class="lnk plate" data-act="open" data-k="vehicles" data-id="${x.v.id}">${esc(x.v.immat)}</button><div class="trk"><i class="${bad?'bad':''}" style="width:${x.a/mx*100}%"></i>${x.v.consoRef?`<u style="left:${x.v.consoRef/mx*100}%"></u>`:''}</div><span class="num ${bad?'bad-t':''}">${fN(x.a,1)}</span></div>`}).join('')}</div></section>
   `},
+ couts:()=>{
+  const d=costData(repMonth),gl=g=>find('grants',g),mx=Math.max(1,...d.grants.map(x=>x.cost));
+  const avg=d.km?d.total/d.km:null;
+  return `<div class="head"><div><h1>${usd(d.total)} de coûts de flotte en ${monthLabel(repMonth)}, répartis sur ${d.grants.length} grant${d.grants.length>1?'s':''}</h1><p class="sub">Chaque grant paie les kilomètres réellement parcourus pour lui, au coût par km de chaque véhicule (carburant et entretiens du mois).</p></div>
+  <div class="ctl"><label for="rep-month">Mois<input type="month" id="rep-month" data-rep="month" value="${esc(repMonth)}"></label><button class="btn" data-act="xcouts">${I.sheet}Exporter en Excel</button><button class="btn" data-act="print">${I.printer}Imprimer ou PDF</button></div></div>
+  <div class="figs"><div><b>${usd(d.total)}</b><span>coûts du mois</span></div><div><b>${fN(d.km)} km</b><span>parcourus</span></div><div><b>${avg?fN(avg,2)+' $':'—'}</b><span>coût moyen par km</span></div></div>
+  <section class="panel" style="margin-bottom:14px"><h2>Montant imputé à chaque grant</h2>${d.grants.length?`<div class="shares">${d.grants.map(x=>{const g=gl(x.g);return `<div class="share"><span><b class="tag">${esc(g?.code||'Sans grant')}</b><br><span class="mut">${esc(g?.bailleur||'')}</span></span><div class="trk"><i style="width:${x.cost/mx*100}%"></i></div><span class="num"><b>${usd(x.cost)}</b><span>${fN(x.km)} km${d.total?`, ${fN(x.cost/d.total*100)} %`:''}</span></span></div>`}).join('')}</div>`:'<p class="mut" style="margin:0">Aucun coût ni trajet enregistré ce mois-ci.</p>'}</section>
+  <section class="panel flush sec"><div class="bh"><h2>Détail par véhicule</h2></div><div class="tw"><table class="tbl stack"><thead><tr><th><span class="sb">Véhicule</span></th><th class="num"><span class="sb">Carburant</span></th><th class="num"><span class="sb">Entretien</span></th><th class="num"><span class="sb">Coût total</span></th><th class="num"><span class="sb">Km du mois</span></th><th class="num"><span class="sb">Coût par km</span></th><th><span class="sb">Grants servis</span></th></tr></thead><tbody>${d.veh.filter(x=>x.cost||x.km).map(x=>`<tr data-act="open" data-k="vehicles" data-id="${x.v.id}" tabindex="0"><td data-l="Véhicule"><b class="plate">${esc(x.v.immat)}</b></td><td data-l="Carburant" class="num">${usd(x.fuel)}</td><td data-l="Entretien" class="num">${usd(x.mt)}</td><td data-l="Coût total" class="num">${usd(x.cost)}</td><td data-l="Km du mois" class="num">${fN(x.km)}</td><td data-l="Coût par km" class="num">${x.cpk!=null?fN(x.cpk,2)+' $':'—'}</td><td data-l="Grants servis">${x.km?esc(Object.keys(x.byG).map(g=>gl(g)?.code||g).join(', ')):`<span class="warn">Aucun trajet : imputé à ${esc(gl(x.v.grant)?.code||'son grant')}</span>`}</td></tr>`).join('')||'<tr><td colspan="7" class="mut">Aucune donnée ce mois-ci.</td></tr>'}</tbody><tfoot><tr><td data-l="">Total</td><td data-l="Carburant" class="num">${usd(d.veh.reduce((a,x)=>a+x.fuel,0))}</td><td data-l="Entretien" class="num">${usd(d.veh.reduce((a,x)=>a+x.mt,0))}</td><td data-l="Coût total" class="num">${usd(d.total)}</td><td data-l="Km" class="num">${fN(d.km)}</td><td data-l="Coût par km" class="num">${avg?fN(avg,2)+' $':'—'}</td><td data-l=""></td></tr></tfoot></table></div></section>
+  <p class="note">Méthode proposée, à valider avec la finance : coûts du véhicule dans le mois ÷ km parcourus = coût par km ; chaque grant reçoit ses km × ce coût. Les entretiens planifiés ne comptent pas avant d’avoir commencé.</p>`},
+ cloture:()=>{
+  const gs=S.grants.slice().sort((a,b)=>(a.fin||'9999').localeCompare(b.fin||'9999'));if(!repGrant||!find('grants',repGrant))repGrant=gs[0]?.id||'';
+  const g=find('grants',repGrant);if(!g)return `<div class="head"><div><h1>Clôture de grant</h1><p class="sub">Ajoutez d’abord un grant dans les paramètres.</p></div></div>`;
+  const A=S.assets.filter(a=>a.grant===g.id),V=S.vehicles.filter(v=>v.grant===g.id),tot=A.reduce((s,a)=>s+(+a.cout||0),0),cnt=st=>A.filter(a=>a.statut===st).length,never=A.filter(a=>!a.verifie&&['En service','En stock'].includes(a.statut)).length,dl=daysTo(g.fin);
+  return `<div class="head"><div><h1>${esc(g.code)} : ${A.length} actif${A.length>1?'s':''} pour ${usd(tot)}${V.length?`, et ${V.length} véhicule${V.length>1?'s':''}`:''}</h1><p class="sub">Bailleur ${esc(g.bailleur)}${g.fin?`, fin du grant le ${fD(g.fin)}${dl!=null?(dl<0?` (terminé depuis ${-dl} j)`:` (dans ${dl} j)`):''}`:', sans date de fin'}. Liste à joindre au rapport final.</p></div>
+  <div class="ctl"><label for="rep-grant">Grant<select id="rep-grant" data-rep="grant">${gs.map(x=>`<option value="${esc(x.id)}"${x.id===g.id?' selected':''}>${esc(x.code)}, ${esc(x.bailleur)}</option>`).join('')}</select></label><button class="btn" data-act="xclot">${I.sheet}Exporter en Excel</button><button class="btn" data-act="print">${I.printer}Imprimer ou PDF</button></div></div>
+  <div class="figs"><div><b>${cnt('En service')+cnt('En stock')}</b><span>en service ou en stock</span></div><div><b>${cnt('En cession')}</b><span>cession en attente</span></div><div><b>${cnt('Cédé')}</b><span>cédés</span></div><div><b class="${cnt('Perdu')+cnt('Volé')?'bad':''}">${cnt('Perdu')+cnt('Volé')}</b><span>perdus ou volés</span></div><div><b class="${never?'warn':''}">${never}</b><span>jamais vérifiés</span></div></div>
+  ${DONOR_NOTE[g.bailleur]?`<div class="banner info">${I.file}<div><b>Règle du bailleur, à confirmer dans l’accord de subvention</b><span>${esc(DONOR_NOTE[g.bailleur])}</span></div></div>`:''}
+  <section class="panel flush sec" style="margin-top:0"><div class="bh"><h2>Actifs financés par ${esc(g.code)}</h2></div><div class="tw"><table class="tbl stack"><thead><tr><th><span class="sb">Étiquette</span></th><th><span class="sb">Désignation</span></th><th><span class="sb">N° de série</span></th><th><span class="sb">Achat</span></th><th class="num"><span class="sb">Coût</span></th><th><span class="sb">Site et détenteur</span></th><th><span class="sb">Vérifié le</span></th><th><span class="sb">Statut</span></th><th class="ra"><span class="vh">Actions</span></th></tr></thead><tbody>${A.map(a=>`<tr data-act="open" data-k="assets" data-id="${a.id}" tabindex="0"><td data-l="Étiquette"><b class="tag">${esc(a.tag)}</b></td><td data-l="Désignation">${esc(a.nom)}</td><td data-l="N° de série">${esc(a.serie)||dash}</td><td data-l="Achat">${fD(a.dateAchat)}</td><td data-l="Coût" class="num">${usd(a.cout)}</td><td data-l="Site et détenteur">${esc([nm('sites',a.site),nm('staff',a.detenteur)].filter(Boolean).join(', '))}</td><td data-l="Vérifié le">${a.verifie?fD(a.verifie):'<span class="warn">Jamais</span>'}</td><td data-l="Statut">${pill(a.statut)}${a.cession?`<br><span class="mut" style="font-size:13px">${esc(a.cession.mode)}</span>`:''}</td><td class="ra" data-l=""><button class="btn" data-act="cert" data-id="${a.id}">${I.file}Certificat</button></td></tr>`).join('')||'<tr><td colspan="9" class="mut">Aucun actif rattaché à ce grant.</td></tr>'}</tbody><tfoot><tr><td data-l="" colspan="4">Total</td><td data-l="Coût" class="num">${usd(tot)}</td><td colspan="4" data-l=""></td></tr></tfoot></table></div></section>
+  ${V.length?`<section class="panel flush sec"><div class="bh"><h2>Véhicules financés par ${esc(g.code)}</h2></div><div class="tw"><table class="tbl stack"><thead><tr><th><span class="sb">Immatriculation</span></th><th><span class="sb">Modèle</span></th><th><span class="sb">N° de châssis</span></th><th><span class="sb">Année</span></th><th class="num"><span class="sb">Kilométrage</span></th><th><span class="sb">Statut</span></th></tr></thead><tbody>${V.map(v=>`<tr data-act="open" data-k="vehicles" data-id="${v.id}" tabindex="0"><td data-l="Immatriculation"><b class="plate">${esc(v.immat)}</b></td><td data-l="Modèle">${esc(v.marque+' '+v.modele)}</td><td data-l="N° de châssis">${esc(v.chassis)||dash}</td><td data-l="Année">${esc(v.annee)}</td><td data-l="Kilométrage" class="num">${fN(v.km)} km</td><td data-l="Statut">${pill(v.statut)}</td></tr>`).join('')}</tbody></table></div></section>`:''}`},
  inventaire:()=>{
   const y=new Date().getFullYear(),start=`${y}-01-01`,pool=S.assets.filter(a=>['En service','En stock'].includes(a.statut)&&(!invSite||a.site===invSite)),done=pool.filter(a=>a.verifie&&a.verifie>=start),pct=pool.length?Math.round(done.length/pool.length*100):0;
   const rows=pool.slice().sort((a,b)=>(a.verifie>=start)-(b.verifie>=start)||String(a.verifie).localeCompare(String(b.verifie)));
@@ -704,6 +802,11 @@ const ACT={
  copy:d=>{const fail=()=>toast('warn','Copie bloquée par ce navigateur',`Sélectionnez le code ${d.t} pour le copier.`);try{navigator.clipboard.writeText(d.t).then(()=>toast('ok','Code copié',d.t),fail)}catch(e){fail()}},
  reset:()=>dialog({title:'Recharger le jeu d’exemple ?',text:'Toutes les données actuelles seront remplacées pour tous les utilisateurs. Le journal d’audit est conservé.',submit:'Recharger',danger:true,onSubmit:async()=>{try{await api('/api/admin/reset-demo',{})}catch(x){return{_:x.message}}det=null;Object.keys(flt).forEach(k=>delete flt[k]);await reload();toast('ok','Jeu d’exemple rechargé','');return null}}),
  umenu:()=>toggleUmenu(),pw:()=>{closeUmenu();pwForm()},logout:async()=>{closeUmenu();try{await api('/api/logout',{})}catch(e){}ME=null;location.hash='';location.reload()},
+ xls:d=>exportList(d.k),
+ print:()=>window.print(),
+ cert:d=>{const a=find('assets',d.id);if(!a)return;log('Certificat','assets',a);persist();printDoc(certHtml(a))},
+ xcouts:()=>{const c=costData(repMonth),gl=g=>find('grants',g);exportXlsx(`Couts par grant ${repMonth}`,[{n:'Par grant',rows:[['Grant','Bailleur','Km','Coût imputé ($)','Dont imputation directe ($)','Part (%)'],...c.grants.map(x=>[gl(x.g)?.code||x.g,gl(x.g)?.bailleur||'',x.km,+x.cost.toFixed(2),+x.direct.toFixed(2),c.total?+(x.cost/c.total*100).toFixed(1):0])]},{n:'Par véhicule',rows:[['Véhicule','Carburant ($)','Entretien ($)','Coût total ($)','Km','Coût par km ($)'],...c.veh.filter(x=>x.cost||x.km).map(x=>[x.v.immat,x.fuel,x.mt,x.cost,x.km,x.cpk!=null?+x.cpk.toFixed(3):''])]}])},
+ xclot:()=>{const g=find('grants',repGrant);if(!g)return;exportXlsx(`Cloture ${g.code}`,[{n:'Actifs',rows:[['Étiquette','Désignation','Catégorie','Marque','N° de série','Date d’achat','Coût ($)','Site','Détenteur','État','Statut','Dernière vérification','Mode de cession','Accord du bailleur'],...S.assets.filter(a=>a.grant===g.id).map(a=>[a.tag,a.nom,a.categorie,a.marque||'',a.serie||'',a.dateAchat,+a.cout||0,nm('sites',a.site),nm('staff',a.detenteur),a.etat||'',a.statut,a.verifie||'',a.cession?.mode||'',a.cession?.appro||''])]},{n:'Véhicules',rows:[['Immatriculation','Marque','Modèle','N° de châssis','Année','Kilométrage','Site','Statut'],...S.vehicles.filter(v=>v.grant===g.id).map(v=>[v.immat,v.marque,v.modele,v.chassis||'',v.annee||'',+v.km||0,nm('sites',v.site),v.statut])]}])},
  unew:()=>userForm(null),uedit:d=>{const u=USERS.find(x=>x.id===d.id);if(u)userForm(u)}
 };
 document.addEventListener('click',e=>{const p=$('#pop');if(!p.hidden&&!e.target.closest('#pop')&&!e.target.closest('#bell'))closePop();if(!e.target.closest('#umenu')&&!e.target.closest('#me'))closeUmenu();
@@ -714,7 +817,7 @@ document.addEventListener('keydown',e=>{
  if((e.key==='Enter'||e.key===' ')&&e.target.matches('tr[data-act]')){e.preventDefault();e.target.click()}
  if(e.key==='Tab'&&!$('#modal').hidden){const f=[...$('#modal').querySelectorAll('button,input,select,textarea')].filter(x=>!x.disabled);if(!f.length)return;const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}});
 document.addEventListener('input',e=>{const k=e.target.dataset.q;if(k){(flt[k]||(flt[k]={q:'',s:''})).q=e.target.value;fillTbl(k)}});
-document.addEventListener('change',e=>{const k=e.target.dataset.s;if(k){(flt[k]||(flt[k]={q:'',s:''})).s=e.target.value;fillTbl(k)}if(e.target.dataset.site){invSite=e.target.value;render()}});
+document.addEventListener('change',e=>{if(e.target.dataset.rep==='month'&&/^\d{4}-\d{2}$/.test(e.target.value)){repMonth=e.target.value;render();return}if(e.target.dataset.rep==='grant'){repGrant=e.target.value;render();return}const k=e.target.dataset.s;if(k){(flt[k]||(flt[k]={q:'',s:''})).s=e.target.value;fillTbl(k)}if(e.target.dataset.site){invSite=e.target.value;render()}});
 
 async function boot(){try{const b=await api('/api/bootstrap');applyBoot(b);$('#login').hidden=true;render()}catch(e){if(!ME)showLogin(/Session/.test(e.message)?'':e.message)}}
 $('#login-f').addEventListener('submit',async e=>{e.preventDefault();const sb=e.target.querySelector('button[type=submit]');sb.disabled=true;$('#l-err').textContent='';

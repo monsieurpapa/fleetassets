@@ -27,6 +27,12 @@ PostgreSQL
 - **Partage** : chaque poste se resynchronise toutes les 30 secondes.
 - **Stockage JSONB** : souple pour la phase de validation avec Tearfund. Quand le modèle sera stabilisé, chaque entité pourra passer dans sa propre table typée sans changer l'API.
 
+## Rapports pour les bailleurs
+
+- **Coût par km et grant** : pour un mois donné, coûts de chaque véhicule (carburant + entretiens commencés) ÷ km parcourus = coût par km ; chaque grant reçoit les km de ses trajets × ce coût. Un véhicule sans trajet dans le mois est imputé à son grant de financement. Méthode à valider avec la finance.
+- **Clôture de grant** : actifs et véhicules financés par un grant, avec les champs demandés par les bailleurs, un rappel indicatif de la règle de cession du bailleur et un certificat de cession imprimable par actif.
+- **Exports** : Excel sur chaque registre et chaque rapport (SheetJS chargé à la demande, CSV si indisponible) ; impression ou PDF via la mise en page d'impression du navigateur. Chaque export est inscrit au journal d'audit.
+
 ## Rôles
 
 | Rôle | Droits |
@@ -73,4 +79,4 @@ Puis ouvrir http://localhost:3000.
 
 - Application mobile hors-ligne pour les chauffeurs et l'inventaire (synchronisation différée).
 - Règles par bailleur (seuils, fréquence d'inventaire, cession) paramétrables.
-- Tables typées par entité et exports Excel/PDF pour les bailleurs.
+- Tables typées par entité.
