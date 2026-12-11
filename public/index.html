@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Parc et actifs RDC</title>
 <meta name="claude:search" content="Prototype d’application de gestion de flotte et d’actifs pour une organisation humanitaire. On y gère véhicules, demandes de mouvement avec check-in et check-out, carnet de bord, carburant, maintenance, incidents, registre d’actifs avec étiquettes QR et inventaire physique. Logiciel métier en français avec barre latérale, fil d’Ariane, alertes et notifications.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,7 +14,7 @@
    PICTURE the dispatch board on the home screen: fleet status strip + one bay per vehicle
    COLOUR aluminium ground, road-sign green rail, white panels, orange #ff4f00 kept for counts and alerts; green/blue/amber/red lamps
    TYPE Barlow (road-sign lettering) 600 titles + Barlow text; licence plates drawn as plates
-   LAYOUT rail + sticky top bar with breadcrumbs; content to 1240px; phone: rail becomes a drawer, tables stack */
+   LAYOUT desktop: full rail with collapsible groups; tablet: icon rail that expands; phone: drawer + bottom tab bar; tables adapt to the space they get */
 :root{color-scheme:light dark;--bg:light-dark(#e9eaec,#121315);--panel:light-dark(#ffffff,#1c1e21);--soft:light-dark(#f3f4f5,#25282c);--ink:light-dark(#000,#ecedef);--mut:light-dark(#5a5f68,#9ba1a9);--line:light-dark(#d5d7db,#30333a);--acc:#ff4f00;--acc-t:light-dark(#c23a00,#ff8148);--ok:light-dark(#157a3a,#4cc47a);--info:light-dark(#1d5bbf,#7fa9ff);--warn:light-dark(#9a5c00,#f2b544);--bad:light-dark(#c02a1e,#ff6d60);--rail:#0f3b33}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -74,6 +74,7 @@ h2{font-size:17px;font-weight:600;margin:0 0 12px;letter-spacing:-.01em}
 .btn.dng{color:var(--bad)}
 .btn.dngf{background:var(--bad);border-color:var(--bad);color:#fff}
 .btn.ghost{border-color:transparent;background:none;padding:0 8px;color:var(--mut)}
+.btn svg,.ib svg,.row svg{flex:none}
 .lnk{border:0;background:none;padding:0;color:var(--ink);font-weight:500;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
 .panel.flush{padding:0;overflow:hidden}
@@ -286,34 +287,87 @@ body.printing #print{display:block}
 @keyframes tin{from{opacity:0;transform:translateY(8px)}}
 @keyframes fade{from{opacity:0}}
 
-@media(max-width:900px){
-.app{grid-template-columns:minmax(0,1fr)}
-.rail{position:fixed;inset:0 auto 0 0;width:272px;z-index:25;transform:translateX(-102%);transition:transform .2s ease}
-.rail.open{transform:none}
+.grp{display:grid;gap:2px}
+.gh{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;background:none;color:#a9c2bb;font-size:13px;font-weight:500;padding:8px 12px;margin-top:6px;border-radius:8px;cursor:pointer;min-height:36px;text-align:left}
+.gh:hover{color:#fff}
+.gh svg{transition:transform .15s;width:16px;height:16px}
+.gh[aria-expanded=false] svg{transform:rotate(-90deg)}
+.gh.static{cursor:default}
+.gi{display:grid;gap:2px}
+.gi.closed{display:none}
+.rclose{display:none;color:#fff;margin-left:auto}
+.rclose:hover{background:#164a40;border-color:transparent}
+.rail.open .rclose{display:inline-grid}
 .scrim.open{display:block;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:24}
-.ib.menu{display:inline-grid}
-.mn{display:none}
-.det,.two{grid-template-columns:minmax(0,1fr)}
-}
-@media(max-width:600px){
-.view{padding-top:18px}
-.fg{grid-template-columns:minmax(0,1fr)}
-.modal{place-items:end stretch;padding:0}
-.dlg{border-radius:14px 14px 0 0;width:100%;max-height:92dvh}
-.head .acts{width:100%}
-.head .acts .btn{flex:1 1 auto;justify-content:center}
+.tabbar{display:none}
+.stack td:empty{display:none}
+.top{padding-top:max(10px,env(safe-area-inset-top));padding-left:max(3vw,16px,env(safe-area-inset-left));padding-right:max(3vw,16px,env(safe-area-inset-right))}
+.view{container:view/inline-size}
+@container view (max-width:1000px){.opt{display:none}}
+@container view (max-width:820px){.det,.two{grid-template-columns:minmax(0,1fr)}}
+@container view (min-width:440px) and (max-width:690px){.stack tbody tr{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}.stack td.ra{grid-column:1/-1}}
+@container view (max-width:690px){
 .tbl{font-size:14px}
 .stack thead{display:none}
 .stack tr{display:grid;padding:10px 12px;border-bottom:1px solid var(--line)}
-.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}
-.stack td::before{content:attr(data-l);color:var(--mut);text-align:left;font-size:13px}
-.stack td.ra{width:auto;justify-content:flex-end}
-.crumbs ol{font-size:13px}
+.stack td{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;border:0;padding:3px 0;text-align:right}
+.stack td.opt{display:flex}
+.stack td::before{content:attr(data-l);color:var(--mut);text-align:left;font-size:13px;flex:0 0 auto;max-width:45%}
+.stack td.ra{width:auto;justify-content:flex-end;flex-wrap:wrap;white-space:normal}
+.stack tfoot tr{border-bottom:0;border-top:2px solid var(--line)}
+.stack tfoot td{border:0}
+.share{grid-template-columns:minmax(0,1fr) auto;gap:6px 14px}
+.share .trk{grid-column:1/-1;grid-row:2}
 .bar-r{grid-template-columns:8.4em minmax(0,1fr) 3.2em;gap:8px}
 .bar-r .plate{font-size:13px;letter-spacing:.03em;padding:0 5px}
 .tl li{grid-template-columns:minmax(0,1fr);gap:2px}
 .kv{grid-template-columns:minmax(0,1fr);gap:2px}
 .kv dd{margin-bottom:8px}
+}
+@media(pointer:coarse){.ra .ib{width:44px;height:44px}.sb{min-height:44px}.tabs button{min-height:44px}.gh{min-height:44px}}
+@media(min-width:1600px){.view{max-width:1360px;margin-inline:auto}}
+@media(max-width:1099px){
+.ib.menu{display:inline-grid}
+.rail.open{position:fixed;inset:0 auto 0 0;width:min(300px,86vw);z-index:25;box-shadow:0 0 40px rgba(0,0,0,.35);padding-top:max(18px,env(safe-area-inset-top));padding-bottom:max(18px,env(safe-area-inset-bottom))}
+}
+@media(min-width:601px) and (max-width:1099px){
+.app{grid-template-columns:76px minmax(0,1fr)}
+.main{grid-column:2}
+.rail:not(.open){padding:14px 10px;align-items:center;gap:10px}
+.rail:not(.open) .brand{padding:0}
+.rail:not(.open) .brand div,.rail:not(.open) .nav button>span:not(.bdg),.rail:not(.open) .gh,.rail:not(.open) .foot{display:none}
+.rail:not(.open) .gi,.rail:not(.open) .gi.closed{display:grid;gap:4px;justify-items:center}
+.rail:not(.open) .grp+.grp{border-top:1px solid #24584d;padding-top:8px;margin-top:6px}
+.rail:not(.open) .gi button{width:52px;height:48px;min-height:48px;padding:0;justify-content:center;position:relative}
+.rail:not(.open) .nav .bdg{position:absolute;top:2px;right:0;min-width:19px;height:19px;padding:0 5px;font-size:12px}
+.mn{display:none}
+}
+@media(max-width:600px){
+.app{display:block}
+.rail{position:fixed;inset:0 auto 0 0;width:min(300px,86vw);z-index:25;transform:translateX(-102%);transition:transform .2s ease;visibility:hidden}
+.rail.open{transform:none;visibility:visible}
+.mn{display:none}
+.tabbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:9;background:var(--panel);border-top:1px solid var(--line);padding:4px max(4px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left))}
+.tabbar button{display:grid;justify-items:center;align-content:center;gap:2px;border:0;background:none;min-height:56px;padding:6px 2px;font-size:12px;color:var(--mut);cursor:pointer;position:relative;border-radius:10px}
+.tabbar button span:not(.bdg){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.tabbar button[aria-current=page]{color:var(--ink);font-weight:600;background:var(--soft)}
+.tabbar .bdg{position:absolute;top:3px;left:calc(50% + 4px);min-width:19px;height:19px;padding:0 5px;border-radius:99px;background:var(--acc);color:#000;font-size:12px;font-weight:600;display:grid;place-items:center}
+.view{padding-top:18px;padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+#toasts{bottom:calc(80px + env(safe-area-inset-bottom))}
+.crumbs ol{font-size:13px}
+.crumbs .c-grp{display:none}
+.crumbs ol.deep .c-home{display:none}
+.crumbs .c-home .ct{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.crumbs .c-home .cb{min-width:36px;min-height:36px;justify-content:center}
+.fg{grid-template-columns:minmax(0,1fr)}
+.modal{place-items:end stretch;padding:0}
+.dlg{border-radius:14px 14px 0 0;width:100%;max-height:92dvh}
+.dlg footer{padding-bottom:max(14px,env(safe-area-inset-bottom))}
+.head .acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));width:100%}
+.head .acts .btn{justify-content:center}
+.ctl{width:100%}
+.ctl label{flex:1 1 100%}
+.ctl input,.ctl select{min-width:0}
 }
 </style>
 </head>
@@ -323,6 +377,7 @@ body.printing #print{display:block}
     <div class="brand">
       <svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="9" fill="#ff4f00"/><path d="M9 26h20M12 26l3-11h8l3 11" fill="none" stroke="#111" stroke-width="2.6" stroke-linejoin="round"/><circle cx="19" cy="11" r="2.4" fill="#111"/></svg>
       <div><b>Parc &amp; Actifs</b><span>Flotte et actifs, RDC</span></div>
+      <button class="ib rclose" data-act="menu" aria-label="Fermer le menu"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <nav class="nav" id="nav" aria-label="Navigation principale"></nav>
     <p class="foot" id="foot"></p>
@@ -342,6 +397,7 @@ body.printing #print{display:block}
     <main class="view" id="view"><p class="mut">Chargement…</p></main>
   </div>
 </div>
+<nav class="tabbar" id="tabbar" aria-label="Accès rapide"></nav>
 <div class="modal" id="modal" hidden></div>
 <div id="print" aria-hidden="true"></div>
 <div class="login" id="login" hidden>
@@ -402,6 +458,8 @@ const I={
  search:ic('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'),
  back:ic('<path d="M15 18l-6-6 6-6"/>'),
  chev:ic('<path d="M9 6l6 6-6 6"/>'),
+ chevd:ic('<path d="M6 9l6 6 6-6"/>'),
+ menu:ic('<path d="M4 6h16M4 12h16M4 18h16"/>'),
  home:ic('<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'),
  move:ic('<path d="M4 12h14M14 6l6 6-6 6"/>'),
  hand:ic('<path d="M7 11V6a2 2 0 0 1 4 0v5M11 10V4a2 2 0 0 1 4 0v6M15 10V6a2 2 0 0 1 4 0v8a7 7 0 0 1-7 7h-1a7 7 0 0 1-6-3.4L3 14a2 2 0 0 1 3.4-2L7 13"/>'),
@@ -485,16 +543,16 @@ const E={
    {k:'consoRef',l:'Consommation de référence',t:'number',unit:'L/100 km',min:0,step:'0.1'},{k:'intervalle',l:'Intervalle d’entretien',t:'number',unit:'km',min:0,def:5000},
    {k:'dernierService',l:'Km au dernier entretien',t:'number',unit:'km',min:0},{k:'assurance',l:'Assurance valable jusqu’au',t:'date',req:1},
    {k:'controle',l:'Contrôle technique jusqu’au',t:'date'},{k:'vignette',l:'Vignette jusqu’au',t:'date'}],
-  cols:[{l:'Immatriculation',v:r=>`<b class="plate">${esc(r.immat)}</b>`,s:r=>r.immat},{l:'Modèle',v:r=>esc(`${r.marque} ${r.modele}`)},{l:'Type',v:r=>esc(r.type)},{l:'Site',v:r=>esc(nm('sites',r.site))},{l:'Kilométrage',v:r=>`${fN(r.km)} km`,n:1,s:r=>+r.km},{l:'Statut',v:r=>pill(r.statut),s:r=>r.statut}],
+  cols:[{l:'Immatriculation',v:r=>`<b class="plate">${esc(r.immat)}</b>`,s:r=>r.immat},{l:'Modèle',v:r=>esc(`${r.marque} ${r.modele}`)},{op:1,l:'Type',v:r=>esc(r.type)},{l:'Site',v:r=>esc(nm('sites',r.site))},{l:'Kilométrage',v:r=>`${fN(r.km)} km`,n:1,s:r=>+r.km},{l:'Statut',v:r=>pill(r.statut),s:r=>r.statut}],
   validate:(v,r)=>{const e={};if(S.vehicles.some(x=>x.immat.toLowerCase()===String(v.immat).toLowerCase()&&(!r||x.id!==r.id)))e.immat='Cette immatriculation existe déjà.';return e}},
  drivers:{n:'Chauffeur',none:'Aucun chauffeur enregistré',nw:'Nouveau chauffeur',route:'chauffeurs',status:'statut',desc:'Chauffeurs, permis et dates d’expiration.',
   title:r=>r.nom,sub:r=>`Chauffeur basé à ${esc(nm('sites',r.site))}`,
   fields:[{k:'nom',l:'Nom complet',t:'text',req:1},{k:'tel',l:'Téléphone',t:'text'},{k:'site',l:'Site',t:'select',o:'sites',req:1},{k:'permis',l:'N° de permis',t:'text',req:1},{k:'permisExp',l:'Permis valable jusqu’au',t:'date',req:1},{k:'statut',l:'Statut',t:'select',o:['Actif','Inactif'],req:1,def:'Actif'}],
-  cols:[{l:'Nom',v:r=>`<b>${esc(r.nom)}</b>`,s:r=>r.nom},{l:'Site',v:r=>esc(nm('sites',r.site))},{l:'Téléphone',v:r=>`<span class="num">${esc(r.tel)||'—'}</span>`},{l:'Permis jusqu’au',v:r=>`${fD(r.permisExp)} ${daysTo(r.permisExp)<=30?docDue(daysTo(r.permisExp)):''}`,s:r=>r.permisExp},{l:'Statut',v:r=>pill(r.statut)}]},
+  cols:[{l:'Nom',v:r=>`<b>${esc(r.nom)}</b>`,s:r=>r.nom},{l:'Site',v:r=>esc(nm('sites',r.site))},{op:1,l:'Téléphone',v:r=>`<span class="num">${esc(r.tel)||'—'}</span>`},{l:'Permis jusqu’au',v:r=>`${fD(r.permisExp)} ${daysTo(r.permisExp)<=30?docDue(daysTo(r.permisExp)):''}`,s:r=>r.permisExp},{l:'Statut',v:r=>pill(r.statut)}]},
  movements:{n:'Demande de mouvement',none:'Aucune demande de mouvement',nw:'Nouvelle demande',f:1,route:'mouvements',status:'statut',desc:'Demandes de véhicule, validation, départ et retour suivis par la logistique et la sécurité.',
   title:r=>r.ref||'Demande',sub:r=>`${esc(r.objet)} à ${esc(r.destination)}`,
   fields:[{k:'demandeur',l:'Demandeur',t:'select',o:'staff',req:1},{k:'grant',l:'Code grant',t:'select',o:'grants',req:1},{k:'objet',l:'Objet de la mission',t:'text',req:1},{k:'destination',l:'Destination',t:'text',req:1},{k:'depart',l:'Départ prévu',t:'datetime',req:1},{k:'retour',l:'Retour prévu',t:'datetime',req:1},{k:'passagers',l:'Passagers',t:'number',min:0,def:1},{k:'note',l:'Remarques',t:'textarea',w:1}],
-  cols:[{l:'Réf.',v:r=>`<b class="tag">${esc(r.ref)}</b>`,s:r=>r.ref},{l:'Objet',v:r=>esc(r.objet)},{l:'Destination',v:r=>esc(r.destination)},{l:'Départ prévu',v:r=>fDT(r.depart),s:r=>r.depart},{l:'Véhicule',v:r=>esc(vLab(r.vehicule))||dash},{l:'Statut',v:r=>pill(isLate(r)?'En retard':r.statut),s:r=>r.statut}],
+  cols:[{l:'Réf.',v:r=>`<b class="tag">${esc(r.ref)}</b>`,s:r=>r.ref},{l:'Objet',v:r=>esc(r.objet)},{l:'Destination',v:r=>esc(r.destination)},{l:'Départ prévu',v:r=>fDT(r.depart),s:r=>r.depart},{op:1,l:'Véhicule',v:r=>esc(vLab(r.vehicule))||dash},{l:'Statut',v:r=>pill(isLate(r)?'En retard':r.statut),s:r=>r.statut}],
   onCreate:r=>{r.ref=nextCode('movements','ref','MVT-');r.statut='Demandé'},
   xpre:[{k:'ref',l:'Réf.'},{k:'statut',l:'Statut'},{k:'vehicule',l:'Véhicule',t:'select',o:'vehicles'},{k:'chauffeur',l:'Chauffeur',t:'select',o:'drivers'},{k:'checkout',l:'Départ réel',t:'datetime'},{k:'kmDepart',l:'Km départ',t:'number'},{k:'checkin',l:'Arrivée réelle',t:'datetime'},{k:'kmArrivee',l:'Km arrivée',t:'number'},{k:'motif',l:'Motif de rejet'}],
   validate:v=>{const e={};if(v.depart&&v.retour&&parseD(v.retour)<=parseD(v.depart))e.retour='Le retour doit être après le départ.';return e},
@@ -502,31 +560,31 @@ const E={
  trips:{n:'Trajet',none:'Aucun trajet enregistré',nw:'Nouveau trajet',route:'carnet',desc:'Carnet de bord digital. Les trajets s’ajoutent automatiquement au retour d’une mission.',
   title:r=>`${vLab(r.vehicule)}, ${fD(r.date)}`,sub:r=>esc(r.trajet),
   fields:[{k:'date',l:'Date',t:'date',req:1,def:()=>dayOff(0)},{k:'vehicule',l:'Véhicule',t:'select',o:'vehicles',req:1},{k:'chauffeur',l:'Chauffeur',t:'select',o:'drivers'},{k:'grant',l:'Code grant',t:'select',o:'grants',req:1},{k:'trajet',l:'Trajet',t:'text',req:1,w:1},{k:'kmDepart',l:'Km au départ',t:'number',unit:'km',req:1,min:0},{k:'kmArrivee',l:'Km à l’arrivée',t:'number',unit:'km',req:1,min:0}],
-  cols:[{l:'Date',v:r=>fD(r.date),s:r=>r.date},{l:'Véhicule',v:r=>`<b class="plate">${esc(vLab(r.vehicule))}</b>`},{l:'Chauffeur',v:r=>esc(nm('drivers',r.chauffeur))||dash},{l:'Trajet',v:r=>esc(r.trajet)},{l:'Distance',v:r=>`${fN(r.kmArrivee-r.kmDepart)} km`,n:1,s:r=>r.kmArrivee-r.kmDepart},{l:'Grant',v:r=>esc(nm('grants',r.grant))}],
+  cols:[{l:'Date',v:r=>fD(r.date),s:r=>r.date},{l:'Véhicule',v:r=>`<b class="plate">${esc(vLab(r.vehicule))}</b>`},{op:1,l:'Chauffeur',v:r=>esc(nm('drivers',r.chauffeur))||dash},{l:'Trajet',v:r=>esc(r.trajet)},{l:'Distance',v:r=>`${fN(r.kmArrivee-r.kmDepart)} km`,n:1,s:r=>r.kmArrivee-r.kmDepart},{op:1,l:'Grant',v:r=>esc(nm('grants',r.grant))}],
   validate:v=>{const e={};if(+v.kmArrivee<=+v.kmDepart)e.kmArrivee='Doit être supérieur au km de départ.';return e},
   onCreate:r=>bumpKm(r.vehicule,r.kmArrivee),onUpdate:r=>bumpKm(r.vehicule,r.kmArrivee)},
  fuel:{n:'Plein',none:'Aucun plein enregistré',nw:'Enregistrer un plein',cta:'Enregistrer le plein',cv:'enregistré',route:'carburant',desc:'Chaque plein avec son bon, son odomètre et son code grant. La consommation est calculée automatiquement.',
   title:r=>`Plein du ${fD(r.date)}, ${vLab(r.vehicule)}`,sub:r=>`${fN(r.litres,1)} litres${r.station?' à '+esc(r.station):''}`,
   fields:[{k:'date',l:'Date',t:'date',req:1,def:()=>dayOff(0)},{k:'vehicule',l:'Véhicule',t:'select',o:'vehicles',req:1},{k:'km',l:'Odomètre',t:'number',unit:'km',req:1,min:0},{k:'litres',l:'Litres',t:'number',unit:'L',req:1,min:0,step:'0.1'},{k:'montant',l:'Montant',t:'number',unit:'USD',req:1,min:0,step:'0.01'},{k:'grant',l:'Code grant',t:'select',o:'grants',req:1},{k:'station',l:'Station',t:'text'},{k:'bon',l:'N° de bon',t:'text'},{k:'photos',l:'Photo du reçu',t:'photos',w:1}],
-  cols:[{l:'Date',v:r=>fD(r.date),s:r=>r.date},{l:'Véhicule',v:r=>`<b class="plate">${esc(vLab(r.vehicule))}</b>`},{l:'Odomètre',v:r=>`${fN(r.km)} km`,n:1,s:r=>+r.km},{l:'Litres',v:r=>fN(r.litres,1),n:1,s:r=>+r.litres},{l:'L/100 km',v:r=>{const c=conso(r);return c?`<span class="${anom(r)?'bad-t':''}">${fN(c,1)}</span>`:dash},n:1,s:r=>conso(r)||0},{l:'Montant',v:r=>usd(r.montant),n:1,s:r=>+r.montant},{l:'Reçu',v:r=>photosOf('fuel',r.id).length?'<span class="st ok">Photo</span>':rule(r.grant).recuObligatoire==='Oui'?'<span class="st bad">Manquant</span>':dash},{l:'Grant',v:r=>esc(nm('grants',r.grant))}],
+  cols:[{l:'Date',v:r=>fD(r.date),s:r=>r.date},{l:'Véhicule',v:r=>`<b class="plate">${esc(vLab(r.vehicule))}</b>`},{op:1,l:'Odomètre',v:r=>`${fN(r.km)} km`,n:1,s:r=>+r.km},{op:1,l:'Litres',v:r=>fN(r.litres,1),n:1,s:r=>+r.litres},{l:'L/100 km',v:r=>{const c=conso(r);return c?`<span class="${anom(r)?'bad-t':''}">${fN(c,1)}</span>`:dash},n:1,s:r=>conso(r)||0},{l:'Montant',v:r=>usd(r.montant),n:1,s:r=>+r.montant},{l:'Reçu',v:r=>photosOf('fuel',r.id).length?'<span class="st ok">Photo</span>':rule(r.grant).recuObligatoire==='Oui'?'<span class="st bad">Manquant</span>':dash},{op:1,l:'Grant',v:r=>esc(nm('grants',r.grant))}],
   onCreate:r=>{bumpKm(r.vehicule,r.km);setTimeout(()=>{if(anom(r))toast('warn','Consommation anormale',`${vLab(r.vehicule)} : ${fN(conso(r),1)} L/100 km pour une référence de ${fN(veh(r.vehicule).consoRef,1)}`)},400)},
   validate:(v,r)=>{const e={};const vv=veh(v.vehicule);if(rule(v.grant).recuObligatoire==='Oui'&&!DLGFILES.length&&!(r&&photosOf('fuel',r.id).length))e.photos=`${rule(v.grant)._bailleur} exige la photo du reçu pour chaque plein.`;const last=S.fuel.filter(x=>x.vehicule===v.vehicule&&(!r||x.id!==r.id)).sort((a,b)=>b.km-a.km)[0];if(!r&&last&&+v.km<=+last.km)e.km=`Inférieur au dernier plein (${fN(last.km)} km).`;if(vv&&v.litres&&vv.type==='Moto'&&v.litres>20)e.litres='Volume improbable pour une moto.';return e},
   top:()=>fuelPanel()},
  maint:{n:'Ordre de travail',none:'Aucun ordre de travail',nw:'Nouvel ordre de travail',route:'maintenance',status:'statut',desc:'Entretiens préventifs, réparations et coûts par véhicule.',
   title:r=>`${r.type}, ${vLab(r.vehicule)}`,sub:r=>`${esc(r.description)}${r.garage?', chez '+esc(r.garage):''}`,
   fields:[{k:'vehicule',l:'Véhicule',t:'select',o:'vehicles',req:1},{k:'type',l:'Type',t:'select',o:['Préventif','Correctif','Pneus','Carrosserie'],req:1},{k:'description',l:'Travaux',t:'text',req:1,w:1},{k:'garage',l:'Garage',t:'text'},{k:'date',l:'Date',t:'date',req:1,def:()=>dayOff(0)},{k:'km',l:'Kilométrage',t:'number',unit:'km',min:0},{k:'cout',l:'Coût',t:'number',unit:'USD',min:0},{k:'statut',l:'Statut',t:'select',o:['Planifié','En cours','Clôturé'],req:1,def:'Planifié'}],
-  cols:[{l:'Date',v:r=>fD(r.date),s:r=>r.date},{l:'Véhicule',v:r=>`<b class="plate">${esc(vLab(r.vehicule))}</b>`},{l:'Type',v:r=>esc(r.type)},{l:'Travaux',v:r=>esc(r.description)},{l:'Coût',v:r=>usd(r.cout),n:1,s:r=>+r.cout||0},{l:'Statut',v:r=>pill(r.statut),s:r=>r.statut}],
+  cols:[{l:'Date',v:r=>fD(r.date),s:r=>r.date},{l:'Véhicule',v:r=>`<b class="plate">${esc(vLab(r.vehicule))}</b>`},{op:1,l:'Type',v:r=>esc(r.type)},{l:'Travaux',v:r=>esc(r.description)},{l:'Coût',v:r=>usd(r.cout),n:1,s:r=>+r.cout||0},{l:'Statut',v:r=>pill(r.statut),s:r=>r.statut}],
   onCreate:r=>woSync(r),onUpdate:r=>woSync(r)},
  incidents:{n:'Incident',none:'Aucun incident déclaré',nw:'Déclarer un incident',cta:'Déclarer l’incident',cv:'déclaré',route:'incidents',status:'statut',desc:'Accidents, pannes, vols et pertes : déclaration, enquête et suivi de l’assurance.',
   title:r=>`${r.type} du ${fD(r.date)}`,sub:r=>esc([r.lieu,vLab(r.vehicule),find('assets',r.actif)?.tag].filter(Boolean).join(', ')),
   fields:[{k:'date',l:'Date',t:'date',req:1,def:()=>dayOff(0)},{k:'type',l:'Type',t:'select',o:['Accident','Quasi-accident','Panne','Vol','Pillage','Perte','Autre'],req:1},{k:'gravite',l:'Gravité',t:'select',o:['Mineure','Majeure','Critique'],req:1,def:'Mineure'},{k:'statut',l:'Statut',t:'select',o:['Ouvert','En enquête','Clôturé'],req:1,def:'Ouvert'},{k:'vehicule',l:'Véhicule concerné',t:'select',o:'vehicles'},{k:'actif',l:'Actif concerné',t:'select',o:'assets'},{k:'lieu',l:'Lieu',t:'text',req:1,w:1},{k:'description',l:'Description',t:'textarea',req:1,w:1},{k:'assurance',l:'Assurance',t:'select',o:['Non applicable','Déclaré','Indemnisé'],def:'Non applicable'},{k:'photos',l:'Photos (dégâts, lieu, constat)',t:'photos',w:1}],
-  cols:[{l:'Date',v:r=>fD(r.date),s:r=>r.date},{l:'Type',v:r=>`<b>${esc(r.type)}</b>`},{l:'Concerne',v:r=>esc([vLab(r.vehicule),find('assets',r.actif)?.tag].filter(Boolean).join(', '))||dash},{l:'Lieu',v:r=>esc(r.lieu)},{l:'Gravité',v:r=>pill(r.gravite)},{l:'Photos',v:r=>photosOf('incidents',r.id).length||dash,n:1},{l:'Statut',v:r=>pill(r.statut),s:r=>r.statut}],
+  cols:[{l:'Date',v:r=>fD(r.date),s:r=>r.date},{l:'Type',v:r=>`<b>${esc(r.type)}</b>`},{l:'Concerne',v:r=>esc([vLab(r.vehicule),find('assets',r.actif)?.tag].filter(Boolean).join(', '))||dash},{op:1,l:'Lieu',v:r=>esc(r.lieu)},{l:'Gravité',v:r=>pill(r.gravite)},{op:1,l:'Photos',v:r=>photosOf('incidents',r.id).length||dash,n:1},{l:'Statut',v:r=>pill(r.statut),s:r=>r.statut}],
   validate:v=>{const e={};if(['Vol','Pillage','Perte'].includes(v.type)&&!v.actif&&!v.vehicule)e.actif='Indiquez l’actif ou le véhicule concerné.';return e},
   onCreate:r=>{const a=r.actif&&find('assets',r.actif);if(a&&['Vol','Pillage','Perte'].includes(r.type)){a.statut=r.type==='Perte'?'Perdu':'Volé';a.hist.unshift({d:r.date,a:`${r.type} déclaré`,x:`Incident du ${fD(r.date)} à ${r.lieu}`})}}},
  assets:{n:'Actif',none:'Aucun actif enregistré',nw:'Nouvel actif',route:'actifs',status:'statut',desc:'Registre unique des actifs avec les champs exigés par les bailleurs.',
   title:r=>r.tag||'Actif',sub:r=>`${esc(r.nom)}, ${esc(String(r.categorie).toLowerCase())}`,
   fields:[{k:'nom',l:'Désignation',t:'text',req:1,w:1},{k:'categorie',l:'Catégorie',t:'select',o:['Informatique','Télécommunication','Énergie','Mobilier','Équipement terrain','Autre'],req:1},{k:'attractif',l:'Article attractif',t:'select',o:['Non','Oui'],def:'Non'},{k:'marque',l:'Marque',t:'text'},{k:'serie',l:'N° de série',t:'text'},{k:'dateAchat',l:'Date d’achat',t:'date',req:1},{k:'cout',l:'Coût d’achat',t:'number',unit:'USD',req:1,min:0},{k:'grant',l:'Financé par',t:'select',o:'grants',req:1},{k:'site',l:'Site',t:'select',o:'sites',req:1},{k:'detenteur',l:'Détenteur',t:'select',o:'staff'},{k:'etat',l:'État',t:'select',o:['Bon','Moyen','Mauvais'],def:'Bon'},{k:'statut',l:'Statut',t:'select',o:['En service','En stock','Perdu','Volé','En cession','Cédé'],req:1,def:'En service'}],
-  cols:[{l:'Étiquette',v:r=>`<b class="tag">${esc(r.tag)}</b>`,s:r=>r.tag},{l:'Désignation',v:r=>esc(r.nom)},{l:'Catégorie',v:r=>esc(r.categorie)},{l:'Site',v:r=>esc(nm('sites',r.site))},{l:'Détenteur',v:r=>esc(nm('staff',r.detenteur))||dash},{l:'Coût',v:r=>usd(r.cout),n:1,s:r=>+r.cout},{l:'Classe',v:r=>esc(classOf(r)),s:r=>classOf(r)},{l:'Statut',v:r=>pill(r.statut),s:r=>r.statut}],
+  cols:[{l:'Étiquette',v:r=>`<b class="tag">${esc(r.tag)}</b>`,s:r=>r.tag},{l:'Désignation',v:r=>esc(r.nom)},{op:1,l:'Catégorie',v:r=>esc(r.categorie)},{l:'Site',v:r=>esc(nm('sites',r.site))},{l:'Détenteur',v:r=>esc(nm('staff',r.detenteur))||dash},{op:1,l:'Coût',v:r=>usd(r.cout),n:1,s:r=>+r.cout},{op:1,l:'Classe',v:r=>esc(classOf(r)),s:r=>classOf(r)},{l:'Statut',v:r=>pill(r.statut),s:r=>r.statut}],
   xpre:[{k:'tag',l:'Étiquette'},{k:'verifie',l:'Dernière vérification',t:'date'}],
   onCreate:r=>{r.tag=nextCode('assets','tag','AST-');r.verifie='';r.hist=[{d:dayOff(0),a:'Enregistrement',x:'Ajouté au registre'}];if(r.detenteur)r.hist.unshift({d:dayOff(0),a:'Affectation',x:`Remis à ${nm('staff',r.detenteur)}`})}},
  grants:{n:'Grant',none:'Aucun grant enregistré',nw:'Nouveau grant',route:'parametres',noDetail:1,desc:'',title:r=>r.code,
@@ -534,7 +592,7 @@ const E={
   cols:[{l:'Code',v:r=>`<b class="tag">${esc(r.code)}</b>`,s:r=>r.code},{l:'Bailleur',v:r=>esc(r.bailleur)},{l:'Fin',v:r=>r.fin?`${fD(r.fin)} ${daysTo(r.fin)<=120?`<span class="st warn">${daysTo(r.fin)} j</span>`:''}`:dash,s:r=>r.fin},{l:'Véhicules',v:r=>S.vehicles.filter(v=>v.grant===r.id).length,n:1},{l:'Actifs',v:r=>S.assets.filter(a=>a.grant===r.id).length,n:1}]},
  sites:{n:'Site',none:'Aucun site enregistré',nw:'Nouveau site',route:'parametres',noDetail:1,desc:'',title:r=>r.nom,
   fields:[{k:'nom',l:'Nom',t:'text',req:1},{k:'type',l:'Type',t:'select',o:['Bureau principal','Bureau de coordination','Base terrain','Entrepôt'],req:1}],
-  cols:[{l:'Site',v:r=>`<b>${esc(r.nom)}</b>`,s:r=>r.nom},{l:'Type',v:r=>esc(r.type)},{l:'Véhicules',v:r=>S.vehicles.filter(v=>v.site===r.id).length,n:1},{l:'Actifs',v:r=>S.assets.filter(a=>a.site===r.id).length,n:1}]},
+  cols:[{l:'Site',v:r=>`<b>${esc(r.nom)}</b>`,s:r=>r.nom},{op:1,l:'Type',v:r=>esc(r.type)},{l:'Véhicules',v:r=>S.vehicles.filter(v=>v.site===r.id).length,n:1},{l:'Actifs',v:r=>S.assets.filter(a=>a.site===r.id).length,n:1}]},
  donors:{n:'Règle de bailleur',nw:'Nouvelle règle',f:1,none:'Aucune règle enregistrée',route:'parametres',noDetail:1,desc:'',title:r=>r.nom,
   fields:[{k:'nom',l:'Bailleur',t:'text',req:1,hint:'Écrivez « Par défaut » pour la règle appliquée aux autres bailleurs.'},{k:'seuil',l:'Seuil d’immobilisation',t:'number',min:0,hint:'Vide : seuil de la règle par défaut.'},{k:'devise',l:'Devise du seuil',t:'select',o:['USD','EUR','GBP'],def:'USD'},{k:'taux',l:'Taux de conversion',t:'number',unit:'1 unité = … USD',min:0,step:'0.01',def:1},{k:'attractifs',l:'Articles attractifs suivis quelle que soit leur valeur',t:'select',o:['Oui','Non'],def:'Oui'},{k:'inventaireMois',l:'Inventaire physique tous les',t:'number',unit:'mois',min:1,def:12},{k:'approbationCession',l:'Accord écrit du bailleur avant toute cession',t:'select',o:['Oui','Non'],def:'Oui'},{k:'planCessionJours',l:'Plan de cession à soumettre avant la fin du grant',t:'number',unit:'jours',min:0},{k:'conservationAns',l:'Conservation des documents',t:'number',unit:'ans',min:0},{k:'recuObligatoire',l:'Photo du reçu obligatoire pour chaque plein',t:'select',o:['Oui','Non'],def:'Non'},{k:'destination',l:'Destination des biens en fin de projet',t:'textarea',w:1},{k:'note',l:'Source ou remarque',t:'textarea',w:1}],
   cols:[{l:'Bailleur',v:r=>`<b>${esc(r.nom)}</b>`,s:r=>r.nom},{l:'Seuil',v:r=>r.seuil!==''&&r.seuil!=null?`${fN(r.seuil)} ${esc(r.devise)}${r.devise!=='USD'?` <span class="mut">(${fN(seuilUSD(r))} $)</span>`:''}`:'<span class="mut">par défaut</span>',n:1},{l:'Inventaire',v:r=>r.inventaireMois?`tous les ${esc(r.inventaireMois)} mois`:dash},{l:'Accord de cession',v:r=>esc(r.approbationCession)},{l:'Plan de cession',v:r=>r.planCessionJours?`${esc(r.planCessionJours)} j avant la fin`:dash},{l:'Reçu obligatoire',v:r=>esc(r.recuObligatoire)},{l:'Grants',v:r=>r.nom==='Par défaut'?S.grants.filter(g=>!S.donors.some(d=>d.nom===g.bailleur&&d.nom!=='Par défaut')).length:S.grants.filter(g=>g.bailleur===r.nom).length,n:1}],
@@ -555,10 +613,13 @@ let det=null,ptab='grants',invSite='',skipHash=false,lastFocus=null,dlgCb=null;
 const flt={},sortSt={};
 
 function badges(){return{mouvements:S.movements.filter(m=>m.statut==='Demandé'||isLate(m)).length,incidents:S.incidents.filter(i=>i.statut!=='Clôturé').length,inventaire:S.assets.filter(needVerif).length}}
-function navHtml(){const b=badges();return NAV.map(([g,items])=>`<h3>${esc(g)}</h3>${items.filter(([r])=>r!=='utilisateurs'||isAdmin()).map(([r,l,i])=>`<button data-act="go" data-r="${r}"${r===route?' aria-current="page"':''}>${I[i]}<span>${esc(l)}</span>${b[r]?`<span class="bdg" aria-label="${b[r]} en attente">${b[r]}</span>`:''}</button>`).join('')}`).join('')}
-function crumbsHtml(ent){if(route==='dashboard')return `<li><span aria-current="page" style="display:inline-flex;gap:6px;align-items:center">${I.home}Accueil</span></li>`;const info=RT[route];let h=`<li><button class="cb" data-act="go" data-r="dashboard">${I.home}Accueil</button></li><li><span class="grp">${esc(info.g)}</span></li>`;const r=det&&ent&&find(ent,det);h+=r?`<li><button class="cb" data-act="go" data-r="${route}">${esc(info.l)}</button></li><li><span aria-current="page">${esc(E[ent].title(r))}</span></li>`:`<li><span aria-current="page">${esc(info.l)}</span></li>`;return h}
+let navClosed=(()=>{try{return JSON.parse(localStorage.getItem('nav-closed')||'[]')}catch(e){return []}})();
+function navHtml(){const b=badges();return NAV.map(([g,items])=>{const its=items.filter(([r])=>r!=='utilisateurs'||isAdmin());if(!its.length)return '';const multi=its.length>1,closed=multi&&navClosed.includes(g),gid='g-'+norm(g).replace(/[^a-z]/g,'');
+ return `<div class="grp">${multi?`<button class="gh" data-act="grp" data-g="${esc(g)}" aria-expanded="${!closed}" aria-controls="${gid}"><span>${esc(g)}</span>${I.chevd}</button>`:`<span class="gh static">${esc(g)}</span>`}<div class="gi${closed?' closed':''}" id="${gid}">${its.map(([r,l,i])=>`<button data-act="go" data-r="${r}" title="${esc(l)}"${r===route?' aria-current="page"':''}>${I[i]}<span>${esc(l)}</span>${b[r]?`<span class="bdg" aria-label="${b[r]} en attente">${b[r]}</span>`:''}</button>`).join('')}</div></div>`}).join('')}
+function tabbarHtml(){const b=badges();return [['dashboard','Accueil','dash'],['mouvements','Mouvements','route'],['carburant','Carburant','fuel'],['incidents','Incidents','alert']].map(([r,l,i])=>`<button data-act="go" data-r="${r}"${r===route?' aria-current="page"':''}>${I[i]}<span>${l}</span>${b[r]?`<span class="bdg" aria-label="${b[r]} en attente">${b[r]}</span>`:''}</button>`).join('')+`<button data-act="menu" aria-controls="rail" aria-expanded="${$('#rail').classList.contains('open')}">${I.menu}<span>Menu</span></button>`}
+function crumbsHtml(ent){if(route==='dashboard')return `<li><span aria-current="page" style="display:inline-flex;gap:6px;align-items:center">${I.home}Accueil</span></li>`;const info=RT[route];let h=`<li class="c-home"><button class="cb" data-act="go" data-r="dashboard">${I.home}<span class="ct">Accueil</span></button></li><li class="c-grp"><span class="grp">${esc(info.g)}</span></li>`;const r=det&&ent&&find(ent,det);h+=r?`<li><button class="cb" data-act="go" data-r="${route}">${esc(info.l)}</button></li><li><span aria-current="page">${esc(E[ent].title(r))}</span></li>`:`<li><span aria-current="page">${esc(info.l)}</span></li>`;return h}
 
-function go(r,id=null){route=RT[r]?r:'dashboard';det=id;if(location.hash!=='#'+route){skipHash=true;location.hash=route}closeRail();closePop();render();window.scrollTo({top:0});if(typeof refresh==='function'&&Date.now()-lastFetch>5000)setTimeout(refresh,0)}
+function go(r,id=null){route=RT[r]?r:'dashboard';{const gr=NAV.find(([,its])=>its.some(([x])=>x===route));if(gr&&navClosed.includes(gr[0])){navClosed=navClosed.filter(x=>x!==gr[0]);try{localStorage.setItem('nav-closed',JSON.stringify(navClosed))}catch(e){}}}det=id;if(location.hash!=='#'+route){skipHash=true;location.hash=route}closeRail();closePop();render();window.scrollTo({top:0});if(typeof refresh==='function'&&Date.now()-lastFetch>5000)setTimeout(refresh,0)}
 function openRec(k,id){if(E[k].noDetail)return openForm(k,id);go(E[k].route,id)}
 window.addEventListener('hashchange',()=>{if(skipHash){skipHash=false;return}const r=location.hash.slice(1)||'dashboard';route=RT[r]?r:'dashboard';det=null;render()});
 
@@ -567,7 +628,7 @@ function render(){
  const ent=entOf(route);let html='',post=[];
  if(det&&ent){const r=find(ent,det);if(r){html=vDetail(ent,r);if(ent==='assets')post.push(()=>makeQR(r))}else det=null}
  if(!html){if(ent){html=vList(ent);post.push(()=>fillTbl(ent))}else html=(VIEWS[route]||VIEWS.dashboard)()}
- $('#nav').innerHTML=navHtml();$('#crumbs').innerHTML=crumbsHtml(ent);$('#view').innerHTML=html;post.forEach(f=>f());
+ $('#nav').innerHTML=navHtml();$('#tabbar').innerHTML=tabbarHtml();$('#crumbs').innerHTML=crumbsHtml(ent);$('#crumbs').classList.toggle('deep',!!det);$('#view').innerHTML=html;post.forEach(f=>f());
  const al=alerts().filter(a=>a.lv!=='info').length;$('#bell-n').textContent=al||'';
  document.title=`${route==='dashboard'?'Tableau de bord':RT[route].l} · Parc et actifs RDC`;
 }
@@ -579,8 +640,9 @@ function vList(k){const e=E[k],f=flt[k]||(flt[k]={q:'',s:''}),sf=e.status&&e.fie
  <div class="panel flush"><div class="tools"><label class="srch"><span class="vh">Rechercher</span>${I.search}<input type="search" id="q-${k}" data-q="${k}" placeholder="Rechercher…" value="${esc(f.q)}" autocomplete="off"></label>${sf?`<label class="fsel"><span class="vh">Filtrer par statut</span><select id="s-${k}" data-s="${k}"><option value="">Tous les statuts</option>${sf.o.map(o=>`<option${o===f.s?' selected':''}>${esc(o)}</option>`).join('')}</select></label>`:''}<span class="cnt" id="c-${k}"></span></div><div id="tbl-${k}" class="tw"></div></div>`}
 function rowsOf(k){const e=E[k],f=flt[k]||{q:'',s:''};let rows=S[k].slice();if(f.s)rows=rows.filter(r=>r[e.status]===f.s);if(f.q){const q=norm(f.q.trim());rows=rows.filter(r=>norm(e.cols.map(c=>strip(c.v(r))).join(' ')).includes(q))}const so=sortSt[k];if(so){const c=e.cols[so.i],g=c.s||(r=>strip(c.v(r)));rows.sort((a,b)=>{const x=g(a),y=g(b);return(x>y?1:x<y?-1:0)*so.d})}return rows}
 function fillTbl(k){const el=$('#tbl-'+k);if(!el)return;const rows=rowsOf(k),f=flt[k]||{};$('#c-'+k).textContent=`${rows.length} sur ${S[k].length}`;el.innerHTML=rows.length?tableHtml(k,rows,true):emptyHtml(k,!!(f.q||f.s))}
+const cls=c=>{const x=[c.n?'num':'',c.op?'opt':''].filter(Boolean).join(' ');return x?` class="${x}"`:''};
 function tableHtml(k,rows,sortable){const e=E[k],so=sortSt[k];
- return `<table class="tbl stack"><thead><tr>${e.cols.map((c,i)=>`<th${c.n?' class="num"':''}${sortable?` aria-sort="${so&&so.i===i?(so.d>0?'ascending':'descending'):'none'}"`:''}>${sortable?`<button class="sb" data-act="sort" data-k="${k}" data-i="${i}">${esc(c.l)}${so&&so.i===i?(so.d>0?' ↑':' ↓'):''}</button>`:`<span class="sb">${esc(c.l)}</span>`}</th>`).join('')}<th class="ra"><span class="vh">Actions</span></th></tr></thead><tbody>${rows.map(r=>`<tr data-act="${e.noDetail?(full(k)?'edit':''):'open'}" data-k="${k}" data-id="${r.id}" tabindex="0">${e.cols.map(c=>`<td data-l="${esc(c.l)}"${c.n?' class="num"':''}>${c.v(r)}</td>`).join('')}<td class="ra" data-l="">${full(k)?`<button class="ib" data-act="edit" data-k="${k}" data-id="${r.id}" aria-label="Modifier">${I.edit}</button>`:''}${can(k,'d')?`<button class="ib" data-act="del" data-k="${k}" data-id="${r.id}" aria-label="Supprimer">${I.trash}</button>`:''}</td></tr>`).join('')}</tbody></table>`}
+ return `<table class="tbl stack"><thead><tr>${e.cols.map((c,i)=>`<th${cls(c)}${sortable?` aria-sort="${so&&so.i===i?(so.d>0?'ascending':'descending'):'none'}"`:''}>${sortable?`<button class="sb" data-act="sort" data-k="${k}" data-i="${i}">${esc(c.l)}${so&&so.i===i?(so.d>0?' ↑':' ↓'):''}</button>`:`<span class="sb">${esc(c.l)}</span>`}</th>`).join('')}<th class="ra"><span class="vh">Actions</span></th></tr></thead><tbody>${rows.map(r=>`<tr data-act="${e.noDetail?(full(k)?'edit':''):'open'}" data-k="${k}" data-id="${r.id}" tabindex="0">${e.cols.map(c=>`<td data-l="${esc(c.l)}"${cls(c)}>${c.v(r)}</td>`).join('')}<td class="ra" data-l="">${full(k)?`<button class="ib" data-act="edit" data-k="${k}" data-id="${r.id}" aria-label="Modifier">${I.edit}</button>`:''}${can(k,'d')?`<button class="ib" data-act="del" data-k="${k}" data-id="${r.id}" aria-label="Supprimer">${I.trash}</button>`:''}</td></tr>`).join('')}</tbody></table>`}
 function emptyHtml(k,filtered){const e=E[k];return `<div class="empty">${I.box}<b>${filtered?'Aucun résultat':esc(e.none||'Aucun enregistrement')}</b>${filtered?'<p>Aucune ligne ne correspond. Modifiez la recherche ou le filtre de statut.</p>':can(k,'c')?'':'<p>Les enregistrements de l’équipe apparaîtront ici.</p>'}${filtered?`<button class="btn" data-act="clearf" data-k="${k}">Effacer les filtres</button>`:(can(k,'c')?`<button class="btn pri" data-act="new" data-k="${k}">${I.plus}${esc(e.nw)}</button>`:'')}</div>`}
 function miniTable(k,rows,more){return `<section class="panel flush sec"><div class="bh"><h2>${esc(more.t)}</h2>${more.btn||''}</div>${rows.length?`<div class="tw">${tableHtml(k,rows,false)}</div>`:`<p class="mut" style="padding:16px 18px;margin:0">Aucun enregistrement.</p>`}</section>`}
 
@@ -702,7 +764,7 @@ const VIEWS={
   <div class="ctl"><label for="rep-month">Mois<input type="month" id="rep-month" data-rep="month" value="${esc(repMonth)}"></label><button class="btn" data-act="xcouts">${I.sheet}Exporter en Excel</button><button class="btn" data-act="print">${I.printer}Imprimer ou PDF</button></div></div>
   <div class="figs"><div><b>${usd(d.total)}</b><span>coûts du mois</span></div><div><b>${fN(d.km)} km</b><span>parcourus</span></div><div><b>${avg?fN(avg,2)+' $':'—'}</b><span>coût moyen par km</span></div></div>
   <section class="panel" style="margin-bottom:14px"><h2>Montant imputé à chaque grant</h2>${d.grants.length?`<div class="shares">${d.grants.map(x=>{const g=gl(x.g);return `<div class="share"><span><b class="tag">${esc(g?.code||'Sans grant')}</b><br><span class="mut">${esc(g?.bailleur||'')}</span></span><div class="trk"><i style="width:${x.cost/mx*100}%"></i></div><span class="num"><b>${usd(x.cost)}</b><span>${fN(x.km)} km${d.total?`, ${fN(x.cost/d.total*100)} %`:''}</span></span></div>`}).join('')}</div>`:'<p class="mut" style="margin:0">Aucun coût ni trajet enregistré ce mois-ci.</p>'}</section>
-  <section class="panel flush sec"><div class="bh"><h2>Détail par véhicule</h2></div><div class="tw"><table class="tbl stack"><thead><tr><th><span class="sb">Véhicule</span></th><th class="num"><span class="sb">Carburant</span></th><th class="num"><span class="sb">Entretien</span></th><th class="num"><span class="sb">Coût total</span></th><th class="num"><span class="sb">Km du mois</span></th><th class="num"><span class="sb">Coût par km</span></th><th><span class="sb">Grants servis</span></th></tr></thead><tbody>${d.veh.filter(x=>x.cost||x.km).map(x=>`<tr data-act="open" data-k="vehicles" data-id="${x.v.id}" tabindex="0"><td data-l="Véhicule"><b class="plate">${esc(x.v.immat)}</b></td><td data-l="Carburant" class="num">${usd(x.fuel)}</td><td data-l="Entretien" class="num">${usd(x.mt)}</td><td data-l="Coût total" class="num">${usd(x.cost)}</td><td data-l="Km du mois" class="num">${fN(x.km)}</td><td data-l="Coût par km" class="num">${x.cpk!=null?fN(x.cpk,2)+' $':'—'}</td><td data-l="Grants servis">${x.km?esc(Object.keys(x.byG).map(g=>gl(g)?.code||g).join(', ')):`<span class="warn">Aucun trajet : imputé à ${esc(gl(x.v.grant)?.code||'son grant')}</span>`}</td></tr>`).join('')||'<tr><td colspan="7" class="mut">Aucune donnée ce mois-ci.</td></tr>'}</tbody><tfoot><tr><td data-l="">Total</td><td data-l="Carburant" class="num">${usd(d.veh.reduce((a,x)=>a+x.fuel,0))}</td><td data-l="Entretien" class="num">${usd(d.veh.reduce((a,x)=>a+x.mt,0))}</td><td data-l="Coût total" class="num">${usd(d.total)}</td><td data-l="Km" class="num">${fN(d.km)}</td><td data-l="Coût par km" class="num">${avg?fN(avg,2)+' $':'—'}</td><td data-l=""></td></tr></tfoot></table></div></section>
+  <section class="panel flush sec"><div class="bh"><h2>Détail par véhicule</h2></div><div class="tw"><table class="tbl stack"><thead><tr><th><span class="sb">Véhicule</span></th><th class="num opt"><span class="sb">Carburant</span></th><th class="num opt"><span class="sb">Entretien</span></th><th class="num"><span class="sb">Coût total</span></th><th class="num"><span class="sb">Km du mois</span></th><th class="num"><span class="sb">Coût par km</span></th><th><span class="sb">Grants servis</span></th></tr></thead><tbody>${d.veh.filter(x=>x.cost||x.km).map(x=>`<tr data-act="open" data-k="vehicles" data-id="${x.v.id}" tabindex="0"><td data-l="Véhicule"><b class="plate">${esc(x.v.immat)}</b></td><td data-l="Carburant" class="num opt">${usd(x.fuel)}</td><td data-l="Entretien" class="num opt">${usd(x.mt)}</td><td data-l="Coût total" class="num">${usd(x.cost)}</td><td data-l="Km du mois" class="num">${fN(x.km)}</td><td data-l="Coût par km" class="num">${x.cpk!=null?fN(x.cpk,2)+' $':'—'}</td><td data-l="Grants servis">${x.km?esc(Object.keys(x.byG).map(g=>gl(g)?.code||g).join(', ')):`<span class="warn">Aucun trajet : imputé à ${esc(gl(x.v.grant)?.code||'son grant')}</span>`}</td></tr>`).join('')||'<tr><td colspan="7" class="mut">Aucune donnée ce mois-ci.</td></tr>'}</tbody><tfoot><tr><td data-l="">Total</td><td data-l="Carburant" class="num opt">${usd(d.veh.reduce((a,x)=>a+x.fuel,0))}</td><td data-l="Entretien" class="num opt">${usd(d.veh.reduce((a,x)=>a+x.mt,0))}</td><td data-l="Coût total" class="num">${usd(d.total)}</td><td data-l="Km" class="num">${fN(d.km)}</td><td data-l="Coût par km" class="num">${avg?fN(avg,2)+' $':'—'}</td><td data-l=""></td></tr></tfoot></table></div></section>
   <p class="note">Méthode proposée, à valider avec la finance : coûts du véhicule dans le mois ÷ km parcourus = coût par km ; chaque grant reçoit ses km × ce coût. Les entretiens planifiés ne comptent pas avant d’avoir commencé.</p>`},
  cloture:()=>{
   const gs=S.grants.slice().sort((a,b)=>(a.fin||'9999').localeCompare(b.fin||'9999'));if(!repGrant||!find('grants',repGrant))repGrant=gs[0]?.id||'';
@@ -712,14 +774,14 @@ const VIEWS={
   <div class="ctl"><label for="rep-grant">Grant<select id="rep-grant" data-rep="grant">${gs.map(x=>`<option value="${esc(x.id)}"${x.id===g.id?' selected':''}>${esc(x.code)}, ${esc(x.bailleur)}</option>`).join('')}</select></label><button class="btn" data-act="xclot">${I.sheet}Exporter en Excel</button><button class="btn" data-act="print">${I.printer}Imprimer ou PDF</button></div></div>
   <div class="figs"><div><b>${cnt('En service')+cnt('En stock')}</b><span>en service ou en stock</span></div><div><b>${cnt('En cession')}</b><span>cession en attente</span></div><div><b>${cnt('Cédé')}</b><span>cédés</span></div><div><b class="${cnt('Perdu')+cnt('Volé')?'bad':''}">${cnt('Perdu')+cnt('Volé')}</b><span>perdus ou volés</span></div><div><b class="${never?'warn':''}">${never}</b><span>jamais vérifiés</span></div></div>
   ${(()=>{const ru=rule(g.id);let plan='';if(g.fin&&ru.planCessionJours){const due=new Date(parseD(g.fin));due.setDate(due.getDate()-(+ru.planCessionJours));plan=fD(ymd(due))}return `<section class="panel" style="margin-bottom:14px"><h2>Règle appliquée : ${esc(ru._own?ru._bailleur:'règle par défaut')}</h2>${ru.destination?`<p style="margin:0;max-width:68ch">${esc(ru.destination)}</p>`:''}<dl class="rule"><div><dt>Seuil d’immobilisation</dt><dd>${fN(ru.seuil)} ${esc(ru.devise)}${ru.devise!=='USD'?` (${fN(seuilUSD(ru))} $)`:''}</dd></div><div><dt>Inventaire</dt><dd>tous les ${esc(ru.inventaireMois)} mois</dd></div><div><dt>Accord de cession</dt><dd>${ru.approbationCession==='Oui'?'Requis':'Non requis'}</dd></div><div><dt>Plan de cession</dt><dd>${plan?`avant le ${plan}`:'Pas de délai fixé'}</dd></div><div><dt>Conservation des documents</dt><dd>${ru.conservationAns?esc(ru.conservationAns)+' ans':'Non précisée'}</dd></div></dl>${isLog()||(ME&&ME.role==='finance')?`<p class="note">Règle modifiable dans Paramètres, onglet Règles des bailleurs. À confirmer dans l’accord de subvention.</p>`:''}</section>`})()}
-  <section class="panel flush sec" style="margin-top:0"><div class="bh"><h2>Actifs financés par ${esc(g.code)}</h2></div><div class="tw"><table class="tbl stack"><thead><tr><th><span class="sb">Étiquette</span></th><th><span class="sb">Désignation</span></th><th><span class="sb">N° de série</span></th><th><span class="sb">Achat</span></th><th class="num"><span class="sb">Coût</span></th><th><span class="sb">Classe</span></th><th><span class="sb">Site et détenteur</span></th><th><span class="sb">Vérifié le</span></th><th><span class="sb">Statut</span></th><th class="ra"><span class="vh">Actions</span></th></tr></thead><tbody>${A.map(a=>`<tr data-act="open" data-k="assets" data-id="${a.id}" tabindex="0"><td data-l="Étiquette"><b class="tag">${esc(a.tag)}</b></td><td data-l="Désignation">${esc(a.nom)}</td><td data-l="N° de série">${esc(a.serie)||dash}</td><td data-l="Achat">${fD(a.dateAchat)}</td><td data-l="Coût" class="num">${usd(a.cout)}</td><td data-l="Classe">${esc(classOf(a))}</td><td data-l="Site et détenteur">${esc([nm('sites',a.site),nm('staff',a.detenteur)].filter(Boolean).join(', '))}</td><td data-l="Vérifié le">${a.verifie?fD(a.verifie):'<span class="warn">Jamais</span>'}</td><td data-l="Statut">${pill(a.statut)}${a.cession?`<br><span class="mut" style="font-size:13px">${esc(a.cession.mode)}</span>`:''}</td><td class="ra" data-l=""><button class="ib" data-act="cert" data-id="${a.id}" aria-label="Certificat de cession de ${esc(a.tag)}" title="Certificat de cession">${I.file}</button></td></tr>`).join('')||'<tr><td colspan="10" class="mut">Aucun actif rattaché à ce grant.</td></tr>'}</tbody><tfoot><tr><td data-l="" colspan="4">Total</td><td data-l="Coût" class="num">${usd(tot)}</td><td colspan="5" data-l=""></td></tr></tfoot></table></div></section>
+  <section class="panel flush sec" style="margin-top:0"><div class="bh"><h2>Actifs financés par ${esc(g.code)}</h2></div><div class="tw"><table class="tbl stack"><thead><tr><th><span class="sb">Étiquette</span></th><th><span class="sb">Désignation</span></th><th class="opt"><span class="sb">N° de série</span></th><th class="opt"><span class="sb">Achat</span></th><th class="num"><span class="sb">Coût</span></th><th class="opt"><span class="sb">Classe</span></th><th><span class="sb">Site et détenteur</span></th><th><span class="sb">Vérifié le</span></th><th><span class="sb">Statut</span></th><th class="ra"><span class="vh">Actions</span></th></tr></thead><tbody>${A.map(a=>`<tr data-act="open" data-k="assets" data-id="${a.id}" tabindex="0"><td data-l="Étiquette"><b class="tag">${esc(a.tag)}</b></td><td data-l="Désignation">${esc(a.nom)}</td><td class="opt" data-l="N° de série">${esc(a.serie)||dash}</td><td class="opt" data-l="Achat">${fD(a.dateAchat)}</td><td data-l="Coût" class="num">${usd(a.cout)}</td><td class="opt" data-l="Classe">${esc(classOf(a))}</td><td data-l="Site et détenteur">${esc([nm('sites',a.site),nm('staff',a.detenteur)].filter(Boolean).join(', '))}</td><td data-l="Vérifié le">${a.verifie?fD(a.verifie):'<span class="warn">Jamais</span>'}</td><td data-l="Statut">${pill(a.statut)}${a.cession?`<br><span class="mut" style="font-size:13px">${esc(a.cession.mode)}</span>`:''}</td><td class="ra" data-l=""><button class="ib" data-act="cert" data-id="${a.id}" aria-label="Certificat de cession de ${esc(a.tag)}" title="Certificat de cession">${I.file}</button></td></tr>`).join('')||'<tr><td colspan="10" class="mut">Aucun actif rattaché à ce grant.</td></tr>'}</tbody><tfoot><tr><td data-l="">Total</td><td></td><td class="opt"></td><td class="opt"></td><td data-l="Coût" class="num">${usd(tot)}</td><td class="opt"></td><td></td><td></td><td></td><td class="ra"></td></tr></tfoot></table></div></section>
   ${V.length?`<section class="panel flush sec"><div class="bh"><h2>Véhicules financés par ${esc(g.code)}</h2></div><div class="tw"><table class="tbl stack"><thead><tr><th><span class="sb">Immatriculation</span></th><th><span class="sb">Modèle</span></th><th><span class="sb">N° de châssis</span></th><th><span class="sb">Année</span></th><th class="num"><span class="sb">Kilométrage</span></th><th><span class="sb">Statut</span></th></tr></thead><tbody>${V.map(v=>`<tr data-act="open" data-k="vehicles" data-id="${v.id}" tabindex="0"><td data-l="Immatriculation"><b class="plate">${esc(v.immat)}</b></td><td data-l="Modèle">${esc(v.marque+' '+v.modele)}</td><td data-l="N° de châssis">${esc(v.chassis)||dash}</td><td data-l="Année">${esc(v.annee)}</td><td data-l="Kilométrage" class="num">${fN(v.km)} km</td><td data-l="Statut">${pill(v.statut)}</td></tr>`).join('')}</tbody></table></div></section>`:''}`},
  inventaire:()=>{
   const y=new Date().getFullYear(),start=`${y}-01-01`,pool=S.assets.filter(a=>['En service','En stock'].includes(a.statut)&&(!invSite||a.site===invSite)),done=pool.filter(a=>a.verifie&&a.verifie>=start),pct=pool.length?Math.round(done.length/pool.length*100):0;
   const rows=pool.slice().sort((a,b)=>(a.verifie>=start)-(b.verifie>=start)||String(a.verifie).localeCompare(String(b.verifie)));
-  return `<div class="head"><div><h1>Inventaire physique ${y}</h1><p class="sub">${done.length} actif${done.length>1?'s':''} vérifié${done.length>1?'s':''} sur ${pool.length}${invSite?' à '+esc(nm('sites',invSite)):''}. Sur le terrain, l’app mobile scanne l’étiquette QR, même sans réseau.</p></div><label class="fsel" style="flex:0 1 240px"><span class="vh">Site</span><select id="inv-site" data-site="1"><option value="">Tous les sites</option>${S.sites.map(s=>`<option value="${s.id}"${s.id===invSite?' selected':''}>${esc(s.nom)}</option>`).join('')}</select></label></div>
+  return `<div class="head"><div><h1>Inventaire physique ${y}</h1><p class="sub">${done.length} actif${done.length>1?'s':''} vérifié${done.length>1?'s':''} sur ${pool.length}${invSite?' à '+esc(nm('sites',invSite)):''}. Marquez chaque actif vérifié au fil du comptage, site par site.</p></div><label class="fsel" style="flex:0 1 240px"><span class="vh">Site</span><select id="inv-site" data-site="1"><option value="">Tous les sites</option>${S.sites.map(s=>`<option value="${s.id}"${s.id===invSite?' selected':''}>${esc(s.nom)}</option>`).join('')}</select></label></div>
   <section class="panel" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><span class="big">${pct} %</span><span class="mut">${pool.length-done.length} restant${pool.length-done.length>1?'s':''} à compter</span></div><div class="prog ${pct===100?'ok':'info'}" style="margin-top:10px;height:14px"><i style="width:${pct}%"></i></div></section>
-  <div class="panel flush"><div class="tw"><table class="tbl stack"><thead><tr><th><span class="sb">Étiquette</span></th><th><span class="sb">Désignation</span></th><th><span class="sb">Site</span></th><th><span class="sb">Détenteur</span></th><th><span class="sb">Dernière vérification</span></th><th class="ra"><span class="vh">Actions</span></th></tr></thead><tbody>${rows.map(a=>{const ok=a.verifie>=start;return `<tr data-act="open" data-k="assets" data-id="${a.id}" tabindex="0"><td data-l="Étiquette"><b class="tag">${esc(a.tag)}</b></td><td data-l="Désignation">${esc(a.nom)}</td><td data-l="Site">${esc(nm('sites',a.site))}</td><td data-l="Détenteur">${esc(nm('staff',a.detenteur))||dash}</td><td data-l="Dernière vérification">${ok?`<span class="st ok">Vérifié le ${fD(a.verifie)}</span>`:a.verifie?fD(a.verifie):'<span class="st warn">Jamais</span>'}</td><td class="ra" data-l="">${ok||!isLog()?'':`<button class="btn" data-act="inv" data-op="ok" data-id="${a.id}">${I.check}Vérifié</button> <button class="btn dng" data-act="inv" data-op="miss" data-id="${a.id}">Introuvable</button>`}</td></tr>`}).join('')||`<tr><td colspan="6"><div class="empty"><b>Aucun actif à compter</b></div></td></tr>`}</tbody></table></div></div>`},
+  <div class="panel flush"><div class="tw"><table class="tbl stack"><thead><tr><th><span class="sb">Étiquette</span></th><th><span class="sb">Désignation</span></th><th class="opt"><span class="sb">Site</span></th><th class="opt"><span class="sb">Détenteur</span></th><th><span class="sb">Dernière vérification</span></th><th class="ra"><span class="vh">Actions</span></th></tr></thead><tbody>${rows.map(a=>{const ok=a.verifie>=start;return `<tr data-act="open" data-k="assets" data-id="${a.id}" tabindex="0"><td data-l="Étiquette"><b class="tag">${esc(a.tag)}</b></td><td data-l="Désignation">${esc(a.nom)}</td><td class="opt" data-l="Site">${esc(nm('sites',a.site))}</td><td class="opt" data-l="Détenteur">${esc(nm('staff',a.detenteur))||dash}</td><td data-l="Dernière vérification">${ok?`<span class="st ok">Vérifié le ${fD(a.verifie)}</span>`:a.verifie?fD(a.verifie):'<span class="st warn">Jamais</span>'}</td><td class="ra" data-l="">${ok||!isLog()?'':`<button class="btn" data-act="inv" data-op="ok" data-id="${a.id}">${I.check}Vérifié</button> <button class="btn dng" data-act="inv" data-op="miss" data-id="${a.id}">Introuvable</button>`}</td></tr>`}).join('')||`<tr><td colspan="6"><div class="empty"><b>Aucun actif à compter</b></div></td></tr>`}</tbody></table></div></div>`},
  parametres:()=>{const tabs=[['grants','Grants'],['donors','Règles des bailleurs'],['sites','Sites'],['staff','Personnel'],['data','Données']].filter(t=>t[0]!=='data'||isAdmin());if(!tabs.some(t=>t[0]===ptab))ptab='grants';
   const body=ptab==='data'?`<section class="panel"><h2>Données de démonstration</h2><p style="margin:0 0 14px">Recharge le jeu de données d’exemple pour tous les utilisateurs. Toutes les données actuelles sont remplacées ; le journal d’audit est conservé. À utiliser pendant la phase de test uniquement.</p><button class="btn dng" data-act="reset">Recharger le jeu d’exemple</button></section>`:`<section class="panel flush sec"><div class="bh"><h2>${esc(tabs.find(t=>t[0]===ptab)[1])}</h2>${can(ptab,'c')?`<button class="btn pri" data-act="new" data-k="${ptab}">${I.plus}${esc(E[ptab].nw)}</button>`:''}</div><div class="tw">${tableHtml(ptab,S[ptab],false)}</div></section>${ptab==='grants'?'<p class="note">Chaque véhicule, plein, trajet et actif est rattaché à un grant. Les règles de son bailleur s’appliquent automatiquement.</p>':''}${ptab==='donors'?'<p class="note">Ces règles fixent la classe des actifs, la fréquence d’inventaire, l’accord de cession, la date limite du plan de cession et l’obligation de photo du reçu. Les valeurs proposées viennent des textes publics des bailleurs : vérifiez-les dans vos accords de subvention.</p>':''}`;
   return `<div class="head"><div><h1>Paramètres</h1><p class="sub">Grants, sites et personnel utilisés dans tout le système.</p></div></div><div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" aria-selected="${k===ptab}" data-act="tab" data-t="${k}">${esc(l)}</button>`).join('')}</div>${body}`},
@@ -828,7 +890,10 @@ function toast(t,title,sub='',act=null){const el=document.createElement('div');e
  const box=$('#toasts');box.append(el);while(box.children.length>4)box.firstChild.remove();setTimeout(kill,act?7000:4500)}
 
 /* ---------- tiroir, alertes ---------- */
-function toggleRail(force){const r=$('#rail'),o=force!==undefined?force:!r.classList.contains('open');r.classList.toggle('open',o);$('#scrim').classList.toggle('open',o);document.querySelector('.menu').setAttribute('aria-expanded',o)}
+function toggleRail(force){const r=$('#rail'),was=r.classList.contains('open'),o=force!==undefined?!!force:!was;if(o===was)return;
+ r.classList.toggle('open',o);$('#scrim').classList.toggle('open',o);document.querySelectorAll('[data-act="menu"][aria-expanded]').forEach(x=>x.setAttribute('aria-expanded',String(o)));
+ const main=document.querySelector('.main'),tb=$('#tabbar');if(main)main.inert=o;if(tb)tb.inert=o;document.body.style.overflow=o?'hidden':'';
+ if(o)(r.querySelector('.nav [aria-current=page]')||r.querySelector('.nav button'))?.focus();else if(r.contains(document.activeElement)||document.activeElement===document.body)(innerWidth<=600?$('#tabbar [data-act=menu]'):document.querySelector('.ib.menu'))?.focus()}
 const closeRail=()=>toggleRail(false);
 function togglePop(){const p=$('#pop');if(!p.hidden)return closePop();const al=alerts();p.innerHTML=`<h2>Alertes (${al.length})</h2>${al.length?`<ul class="list">${al.map(alertLi).join('')}</ul>`:'<p class="mut">Tout est en ordre.</p>'}`;p.hidden=false;$('#bell').setAttribute('aria-expanded','true')}
 function closePop(){const p=$('#pop');if(p&&!p.hidden){p.hidden=true;$('#bell').setAttribute('aria-expanded','false')}}
@@ -842,6 +907,7 @@ const ACT={
  alert:d=>{closePop();if(d.k&&d.id)openRec(d.k,d.id);else go(d.r)},
  mv:d=>mvOp(d.op,d.id),as:d=>asOp(d.op,d.id),wo:d=>woOp(d.op,d.id),inc:d=>incOp(d.op,d.id),inv:d=>invOp(d.op,d.id),
  tab:d=>{ptab=d.t;render()},
+ grp:d=>{const g=d.g,i=navClosed.indexOf(g);if(i<0)navClosed.push(g);else navClosed.splice(i,1);try{localStorage.setItem('nav-closed',JSON.stringify(navClosed))}catch(e){}$('#nav').innerHTML=navHtml();$(`#nav [data-g="${g}"]`)?.focus()},
  copy:d=>{const fail=()=>toast('warn','Copie bloquée par ce navigateur',`Sélectionnez le code ${d.t} pour le copier.`);try{navigator.clipboard.writeText(d.t).then(()=>toast('ok','Code copié',d.t),fail)}catch(e){fail()}},
  reset:()=>dialog({title:'Recharger le jeu d’exemple ?',text:'Toutes les données actuelles seront remplacées pour tous les utilisateurs. Le journal d’audit est conservé.',submit:'Recharger',danger:true,onSubmit:async()=>{try{await api('/api/admin/reset-demo',{})}catch(x){return{_:x.message}}det=null;Object.keys(flt).forEach(k=>delete flt[k]);await reload();toast('ok','Jeu d’exemple rechargé','');return null}}),
  umenu:()=>toggleUmenu(),pw:()=>{closeUmenu();pwForm()},logout:async()=>{closeUmenu();try{await api('/api/logout',{})}catch(e){}ME=null;location.hash='';location.reload()},
@@ -873,6 +939,7 @@ async function refresh(){if(!ME||inflight||!$('#modal').hidden||document.hidden)
 setInterval(refresh,30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
 window.addEventListener('focus',()=>{if(Date.now()-lastFetch>5000)refresh()});
+window.addEventListener('resize',()=>{if(innerWidth>=1100&&$('#rail').classList.contains('open'))toggleRail(false)});
 boot();
 }
 </script>
