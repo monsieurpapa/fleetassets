@@ -2,7 +2,7 @@
 // le client la reçoit pour masquer les boutons inutiles.
 // 1 = autorisé ; un tableau = modification limitée à ces champs.
 
-const ENTITIES = ['vehicles', 'drivers', 'movements', 'trips', 'fuel', 'maint', 'incidents', 'assets', 'grants', 'sites', 'staff', 'donors', 'expenses', 'actions'];
+const ENTITIES = ['vehicles', 'drivers', 'movements', 'trips', 'fuel', 'maint', 'incidents', 'assets', 'grants', 'sites', 'staff', 'donors', 'expenses', 'actions', 'settings'];
 const FILE_ENTITIES = ['fuel', 'incidents', 'expenses', 'vehicles', 'drivers'];
 
 const ROLES = {
@@ -24,11 +24,11 @@ const ROLE_HELP = {
 };
 
 const ALL = { c: 1, u: 1, d: 1 };
-const everything = () => Object.fromEntries(ENTITIES.map(e => [e, ALL]));
+const everything = (except = []) => Object.fromEntries(ENTITIES.filter(e => !except.includes(e)).map(e => [e, ALL]));
 
 const MATRIX = {
   admin: everything(),
-  logistique: everything(),
+  logistique: everything(['settings']),
   finance: { grants: ALL, donors: ALL, fuel: { u: 1 }, expenses: { c: 1, u: 1 } },
   chauffeur: {
     trips: { c: 1, u: 1 },

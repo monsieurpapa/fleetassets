@@ -46,6 +46,12 @@ PostgreSQL
 - **Véhicules loués** : loueur, tarif journalier et période ; le coût de location du mois entre dans le coût par km. Prix et date d'achat, carburant et chauffeur habituel sur chaque véhicule.
 - **Documents** : cartes grises, assurances, permis, contrats… en PDF ou photo, rattachés aux véhicules et aux chauffeurs.
 
+## Filtres et exports PDF
+
+- **Filtres** sur les registres : recherche, statut, grant et période (du… au…). Les exports Excel et PDF reprennent exactement les lignes filtrées.
+- **PDF** (jsPDF, chargé à la demande) : registres filtrés, fiche de chaque enregistrement, coût par km et grant, clôture de grant, feuille d'inventaire avec colonne de constat, certificat de cession. En-tête aux couleurs de l'organisation (logo, nom, couleur, mention de pied de page) et marque Parc & Actifs, numéros de page, blocs de signature. Chaque export est inscrit au journal d'audit.
+- **Identité des documents** (Paramètres, administrateurs) : nom, sous-titre, couleur, mention de pied de page et logo fourni par l'organisation, avec un aperçu PDF.
+
 ## Rôles
 
 | Rôle | Droits |

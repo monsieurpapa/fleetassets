@@ -118,6 +118,14 @@ async function seedDemo(c) {
   }
 }
 
+// Identité imprimée sur les documents PDF ; modifiable par un administrateur (logo compris).
+async function ensureSettings(c) {
+  const { rows } = await c.query("select 1 from records where entity = 'settings' and id = 'org'");
+  if (rows.length) return false;
+  await c.query("insert into records (entity, id, data) values ('settings', 'org', $1)", [{ id: 'org', nomOrg: 'Tearfund RDC', sousTitre: 'Logistique : flotte et actifs', couleur: '#0f3b33', piedPage: 'Document interne. Ne pas diffuser sans autorisation.' }]);
+  return true;
+}
+
 async function ensureDonors(c) {
   const { rows } = await c.query("select count(*)::int as n from records where entity = 'donors'");
   if (rows[0].n) return false;
@@ -128,4 +136,4 @@ async function ensureDonors(c) {
   return true;
 }
 
-module.exports = { seedDemo, ensureDonors };
+module.exports = { seedDemo, ensureDonors, ensureSettings };

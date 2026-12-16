@@ -5,7 +5,7 @@ const { pool, migrate, tx } = require('./db');
 const auth = require('./auth');
 const { ENTITIES, FILE_ENTITIES, EXPENSE_VALIDATORS, canSeeIncident, ROLES, ROLE_HELP, VALIDATORS, permsFor, can, check, fieldsAllowed } = require('./perms');
 const { bookingIssues } = require('./booking');
-const { seedDemo, ensureDonors } = require('./seed');
+const { seedDemo, ensureDonors, ensureSettings } = require('./seed');
 const crypto = require('crypto');
 
 const app = express();
@@ -239,7 +239,7 @@ app.patch('/api/users/:id', auth.adminOnly, ah(async (req, res) => {
 
 app.post('/api/admin/reset-demo', auth.adminOnly, ah(async (req, res) => {
   await tx(async c => {
-    await c.query('delete from records');
+    await c.query("delete from records where entity <> 'settings'");
     await c.query('delete from files');
     await seedDemo(c);
     await c.query('insert into audit (user_id, user_nom, action, entity, label) values ($1, $2, $3, $4, $5)', [req.user.id, req.user.nom, 'Réinitialisation', 'Données', 'Jeu d’exemple rechargé']);
@@ -291,6 +291,7 @@ async function start() {
     console.log('Jeu de données d’exemple chargé.');
   }
   if (await tx(c => ensureDonors(c))) console.log('Règles des bailleurs chargées.');
+  if (await tx(c => ensureSettings(c))) console.log('Identité des documents initialisée.');
   await ensureUsers();
   app.listen(PORT, () => console.log(`Parc & Actifs à l’écoute sur le port ${PORT}`));
 }
