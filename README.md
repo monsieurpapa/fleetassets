@@ -38,6 +38,14 @@ PostgreSQL
 - **Règles par bailleur** (Paramètres, onglet Règles des bailleurs) : seuil d'immobilisation et devise, articles attractifs, fréquence d'inventaire, accord écrit avant cession, délai du plan de cession, durée de conservation, photo du reçu obligatoire. La règle « Par défaut » couvre les bailleurs sans règle propre. Elles déterminent la classe de chaque actif, les actifs à revérifier, l'alerte de plan de cession, l'exigence de référence d'accord à la cession et la photo obligatoire des pleins. Valeurs initiales tirées des textes publics des bailleurs, à confirmer dans les accords.
 - **Photos** des reçus de carburant et des incidents : réduites dans le navigateur (1 600 px, JPEG), stockées dans PostgreSQL (table `files`, 5 Mo maximum), servies uniquement aux utilisateurs connectés.
 
+## Planning, dépenses, suivi des incidents, locations et documents
+
+- **Planning** : semaine par véhicule et par chauffeur, demandes à planifier, conflits entourés. À l'approbation, le serveur refuse une double réservation du véhicule ou du chauffeur (sauf motif écrit, inscrit au journal), un permis expirant avant le retour, un chauffeur inactif ou une catégorie de permis inadaptée (A moto, B voiture et pick-up, C camion, D minibus). Règles dans `server/booking.js`.
+- **Dépenses** : péages, parking, lavage, pièces, amendes… en USD ou en francs congolais (taux du jour figé à la saisie). Validation par la logistique ou la finance, jamais par la personne qui a saisi. Les dépenses validées vont au grant saisi ; celles marquées non imputables (amendes) ne sont imputées à aucun bailleur.
+- **Incidents** : mesures immédiates, actions correctives avec responsable et échéance, alertes de retard, indicateurs (incidents ouverts, critiques, actions en retard, accidents par 100 000 km). Les vols et pillages ne sont visibles des chauffeurs et demandeurs que s'ils les ont déclarés.
+- **Véhicules loués** : loueur, tarif journalier et période ; le coût de location du mois entre dans le coût par km. Prix et date d'achat, carburant et chauffeur habituel sur chaque véhicule.
+- **Documents** : cartes grises, assurances, permis, contrats… en PDF ou photo, rattachés aux véhicules et aux chauffeurs.
+
 ## Rôles
 
 | Rôle | Droits |

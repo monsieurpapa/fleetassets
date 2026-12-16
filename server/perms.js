@@ -2,8 +2,8 @@
 // le client la reçoit pour masquer les boutons inutiles.
 // 1 = autorisé ; un tableau = modification limitée à ces champs.
 
-const ENTITIES = ['vehicles', 'drivers', 'movements', 'trips', 'fuel', 'maint', 'incidents', 'assets', 'grants', 'sites', 'staff', 'donors'];
-const PHOTO_ENTITIES = ['fuel', 'incidents'];
+const ENTITIES = ['vehicles', 'drivers', 'movements', 'trips', 'fuel', 'maint', 'incidents', 'assets', 'grants', 'sites', 'staff', 'donors', 'expenses', 'actions'];
+const FILE_ENTITIES = ['fuel', 'incidents', 'expenses', 'vehicles', 'drivers'];
 
 const ROLES = {
   admin: 'Administrateur',
@@ -29,11 +29,12 @@ const everything = () => Object.fromEntries(ENTITIES.map(e => [e, ALL]));
 const MATRIX = {
   admin: everything(),
   logistique: everything(),
-  finance: { grants: ALL, donors: ALL, fuel: { u: 1 } },
+  finance: { grants: ALL, donors: ALL, fuel: { u: 1 }, expenses: { c: 1, u: 1 } },
   chauffeur: {
     trips: { c: 1, u: 1 },
     fuel: { c: 1 },
     incidents: { c: 1 },
+    expenses: { c: 1 },
     movements: { u: ['statut', 'kmDepart', 'kmArrivee', 'checkout', 'checkin'] },
     vehicles: { u: ['km', 'statut'] },
     assets: { u: ['statut', 'hist'] }
@@ -41,12 +42,17 @@ const MATRIX = {
   demandeur: {
     movements: { c: 1 },
     incidents: { c: 1 },
+    expenses: { c: 1 },
     assets: { u: ['statut', 'hist'] }
   },
   lecture: {}
 };
 
 const VALIDATORS = ['admin', 'logistique'];
+const EXPENSE_VALIDATORS = ['admin', 'logistique', 'finance'];
+// Incidents de sécurité masqués aux chauffeurs et demandeurs, sauf ceux qu’ils ont déclarés.
+const RESTRICTED_INCIDENTS = ['Vol', 'Pillage'];
+const canSeeIncident = (u, d) => !['chauffeur', 'demandeur'].includes(u.role) || !RESTRICTED_INCIDENTS.includes(d.type) || d.creePar === u.id;
 
 const permsFor = role => MATRIX[role] || {};
 const can = (role, e, op) => {
@@ -63,6 +69,9 @@ function check(role, e, before, after) {
   if (after === 'delete') return can(role, e, 'd') ? null : 'Suppression non autorisée pour votre rôle.';
   if (!before) return can(role, e, 'c') ? null : 'Création non autorisée pour votre rôle.';
   if (!can(role, e, 'u')) return 'Modification non autorisée pour votre rôle.';
+  if (e === 'expenses' && after.statut !== before.statut) {
+    if (!EXPENSE_VALIDATORS.includes(role)) return 'Seules la logistique et la finance valident les dépenses.';
+  }
   if (e === 'movements' && !VALIDATORS.includes(role) && after.statut !== before.statut) {
     const ok = (before.statut === 'Approuvé' && after.statut === 'En route') ||
       (before.statut === 'En route' && after.statut === 'Terminé');
@@ -71,4 +80,4 @@ function check(role, e, before, after) {
   return null;
 }
 
-module.exports = { ENTITIES, PHOTO_ENTITIES, ROLES, ROLE_HELP, VALIDATORS, permsFor, can, fieldsAllowed, check };
+module.exports = { ENTITIES, FILE_ENTITIES, EXPENSE_VALIDATORS, canSeeIncident, ROLES, ROLE_HELP, VALIDATORS, permsFor, can, fieldsAllowed, check };

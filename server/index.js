@@ -3,7 +3,8 @@ const express = require('express');
 const cookieParser = require('cookie-parser');
 const { pool, migrate, tx } = require('./db');
 const auth = require('./auth');
-const { ENTITIES, PHOTO_ENTITIES, ROLES, ROLE_HELP, VALIDATORS, permsFor, can, check, fieldsAllowed } = require('./perms');
+const { ENTITIES, FILE_ENTITIES, EXPENSE_VALIDATORS, canSeeIncident, ROLES, ROLE_HELP, VALIDATORS, permsFor, can, check, fieldsAllowed } = require('./perms');
+const { bookingIssues } = require('./booking');
 const { seedDemo, ensureDonors } = require('./seed');
 const crypto = require('crypto');
 
@@ -47,8 +48,11 @@ app.get('/api/bootstrap', ah(async (req, res) => {
   const { rows } = await pool.query('select entity, data from records order by created_at desc');
   const data = Object.fromEntries(ENTITIES.map(e => [e, []]));
   rows.forEach(r => { if (data[r.entity]) data[r.entity].push(r.data); });
+  data.incidents = data.incidents.filter(d => canSeeIncident(req.user, d));
+  const seen = new Set(data.incidents.map(d => d.id));
+  data.actions = data.actions.filter(a => seen.has(a.incident));
   const a = await pool.query('select t, user_nom, action, entity, label from audit order by id desc limit 400');
-  const f = await pool.query('select id, entity, record_id, nom, size, created_at, created_by, created_by_nom from files order by created_at');
+  const f = await pool.query('select id, entity, record_id, nom, kind, size, created_at, created_by, created_by_nom from files order by created_at');
   res.json({
     me: auth.pub(req.user),
     perms: permsFor(req.user.role),
@@ -57,7 +61,7 @@ app.get('/api/bootstrap', ah(async (req, res) => {
     roleHelp: ROLE_HELP,
     data,
     audit: a.rows.map(x => ({ t: x.t, u: x.user_nom, a: x.action, e: x.entity, l: x.label })),
-    files: f.rows
+    files: f.rows.filter(x => x.entity !== 'incidents' || seen.has(x.record_id))
   });
 }));
 
@@ -72,6 +76,18 @@ async function uniqueCode(c, entity, field, prefix, wanted) {
     [entity, `^${prefix}\\d+$`]
   );
   return prefix + String(m.rows[0].n + 1).padStart(4, '0');
+}
+
+// Double réservation et permis : contrôlés ici aussi, car deux personnes peuvent approuver en même temps.
+async function checkBooking(c, e, before, m) {
+  if (e !== 'movements' || m.statut !== 'Approuvé') return;
+  if (before && before.statut === 'Approuvé' && ['vehicule', 'chauffeur', 'depart', 'retour'].every(k => before[k] === m[k])) return;
+  const o = await c.query("select data from records where entity = 'movements' and id <> $1 and data->>'statut' in ('Approuvé', 'En route')", [m.id]);
+  const v = m.vehicule ? (await c.query("select data from records where entity = 'vehicles' and id = $1", [m.vehicule])).rows[0] : null;
+  const d = m.chauffeur ? (await c.query("select data from records where entity = 'drivers' and id = $1", [m.chauffeur])).rows[0] : null;
+  const { hard, soft } = bookingIssues(m, o.rows.map(x => x.data), v && v.data, d && d.data);
+  if (hard.length) throw fail(409, 'Approbation impossible : ' + hard.join(' '));
+  if (soft.length && !(m.forcage && String(m.forcage.motif || '').trim())) throw fail(409, 'Conflit de réservation : ' + soft.join(' ') + ' Choisissez un autre véhicule ou chauffeur, ou indiquez un motif pour passer outre.');
 }
 
 // Un seul point d'écriture : le client envoie ce qui a changé ; tout passe ou rien ne passe.
@@ -90,6 +106,7 @@ app.post('/api/sync', ah(async (req, res) => {
       const err = check(u.role, e, before, r);
       if (err) throw fail(403, err);
 
+      if (e === 'incidents' && before && !canSeeIncident(u, before)) throw fail(403, 'Incident non accessible avec votre rôle.');
       let next = r;
       if (before) {
         const allowed = fieldsAllowed(u.role, e);
@@ -97,6 +114,12 @@ app.post('/api/sync', ah(async (req, res) => {
           next = { ...before };
           allowed.forEach(f => { if (f in r) next[f] = r[f]; });
         }
+        next = { ...next, creePar: before.creePar, creeParNom: before.creeParNom };
+        if (e === 'expenses' && next.statut !== before.statut) {
+          if (before.creePar && before.creePar === u.id) throw fail(403, 'Vous ne pouvez pas valider ou rejeter votre propre dépense : demandez à un collègue.');
+          next.validePar = u.nom; next.valideLe = new Date().toISOString();
+        }
+        await checkBooking(c, e, before, next);
         await c.query('update records set data = $3, updated_at = now(), updated_by = $4 where entity = $1 and id = $2', [e, r.id, next, u.id]);
       } else {
         if (e === 'movements') {
@@ -104,6 +127,9 @@ app.post('/api/sync', ah(async (req, res) => {
           if (!VALIDATORS.includes(u.role)) next.statut = 'Demandé';
         }
         if (e === 'assets') next = { ...r, tag: await uniqueCode(c, 'assets', 'tag', 'AST-', r.tag) };
+        if (e === 'expenses') next = { ...next, statut: 'En attente' };
+        next = { ...next, creePar: u.id, creeParNom: u.nom };
+        await checkBooking(c, e, null, next);
         await c.query('insert into records (entity, id, data, updated_by) values ($1, $2, $3, $4)', [e, r.id, next, u.id]);
       }
       out.push({ e, r: next });
@@ -123,29 +149,36 @@ app.post('/api/sync', ah(async (req, res) => {
   res.json({ saved });
 }));
 
-/* ---------- photos (reçus de carburant, incidents) ---------- */
+/* ---------- fichiers : photos de reçus et d’incidents, documents des véhicules et chauffeurs ---------- */
 const MAX_PHOTO = 5 * 1024 * 1024;
+const LABEL = { fuel: 'Plein', incidents: 'Incident', expenses: 'Dépense', vehicles: 'Véhicule', drivers: 'Chauffeur' };
 app.post('/api/files', ah(async (req, res) => {
-  const { entity, recordId, nom, mime, data } = req.body || {};
-  if (!PHOTO_ENTITIES.includes(entity)) throw fail(400, 'Les photos ne sont acceptées que pour les pleins et les incidents.');
-  if (!can(req.user.role, entity, 'c') && !can(req.user.role, entity, 'u')) throw fail(403, 'Votre rôle ne permet pas d’ajouter des photos ici.');
+  const { entity, recordId, nom, mime, data, kind } = req.body || {};
+  if (!FILE_ENTITIES.includes(entity)) throw fail(400, 'Fichiers acceptés seulement pour les pleins, dépenses, incidents, véhicules et chauffeurs.');
+  const docs = ['vehicles', 'drivers'].includes(entity);
+  if (docs ? (permsFor(req.user.role)[entity] || {}).u !== 1 : (!can(req.user.role, entity, 'c') && !can(req.user.role, entity, 'u'))) throw fail(403, 'Votre rôle ne permet pas d’ajouter des fichiers ici.');
   if (typeof recordId !== 'string' || !recordId) throw fail(400, 'Photo refusée : enregistrement non précisé. Rechargez la page.');
-  if (!/^image\/(jpeg|png|webp)$/.test(String(mime))) throw fail(400, 'Format refusé : envoyez une photo JPEG, PNG ou WebP.');
+  if (!/^(image\/(jpeg|png|webp)|application\/pdf)$/.test(String(mime))) throw fail(400, 'Format refusé : envoyez une photo (JPEG, PNG, WebP) ou un PDF.');
   const buf = Buffer.from(String(data || ''), 'base64');
   if (!buf.length) throw fail(400, 'Photo vide : choisissez à nouveau le fichier.');
-  if (buf.length > MAX_PHOTO) throw fail(400, 'Photo trop lourde (5 Mo maximum) : reprenez-la en qualité normale.');
+  if (buf.length > MAX_PHOTO) throw fail(400, 'Fichier trop lourd (5 Mo maximum) : réduisez-le ou scannez-le en qualité normale.');
   const id = 'ph' + crypto.randomBytes(8).toString('hex');
   const name = String(nom || 'photo.jpg').slice(0, 120);
-  await pool.query('insert into files (id, entity, record_id, nom, mime, size, data, created_by, created_by_nom) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)',
-    [id, entity, recordId, name, mime, buf.length, buf, req.user.id, req.user.nom]);
-  await pool.query('insert into audit (user_id, user_nom, action, entity, label) values ($1, $2, $3, $4, $5)', [req.user.id, req.user.nom, 'Photo ajoutée', entity === 'fuel' ? 'Plein' : 'Incident', name]);
-  const { rows } = await pool.query('select id, entity, record_id, nom, size, created_at, created_by, created_by_nom from files where id = $1', [id]);
+  await pool.query('insert into files (id, entity, record_id, nom, mime, size, data, created_by, created_by_nom, kind) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)',
+    [id, entity, recordId, name, mime, buf.length, buf, req.user.id, req.user.nom, kind ? String(kind).slice(0, 60) : null]);
+  await pool.query('insert into audit (user_id, user_nom, action, entity, label) values ($1, $2, $3, $4, $5)', [req.user.id, req.user.nom, docs ? 'Document ajouté' : 'Photo ajoutée', LABEL[entity], name]);
+  const { rows } = await pool.query('select id, entity, record_id, nom, kind, size, created_at, created_by, created_by_nom from files where id = $1', [id]);
   res.json({ file: rows[0] });
 }));
 
 app.get('/api/files/:id', ah(async (req, res) => {
-  const { rows } = await pool.query('select mime, data from files where id = $1', [req.params.id]);
-  if (!rows[0]) throw fail(404, 'Photo introuvable : elle a peut-être été supprimée.');
+  const { rows } = await pool.query('select entity, record_id, nom, mime, data from files where id = $1', [req.params.id]);
+  if (!rows[0]) throw fail(404, 'Fichier introuvable : il a peut-être été supprimé.');
+  if (rows[0].entity === 'incidents') {
+    const inc = await pool.query("select data from records where entity = 'incidents' and id = $1", [rows[0].record_id]);
+    if (inc.rows[0] && !canSeeIncident(req.user, inc.rows[0].data)) throw fail(403, 'Fichier non accessible avec votre rôle.');
+  }
+  if (rows[0].mime === 'application/pdf') res.set('Content-Disposition', `inline; filename="${encodeURIComponent(rows[0].nom || 'document.pdf')}"`);
   res.set('Cache-Control', 'private, max-age=86400').type(rows[0].mime).send(rows[0].data);
 }));
 
@@ -155,7 +188,7 @@ app.delete('/api/files/:id', ah(async (req, res) => {
   if (!f) throw fail(404, 'Photo introuvable : elle a peut-être déjà été supprimée.');
   if (f.created_by !== req.user.id && !can(req.user.role, f.entity, 'd')) throw fail(403, 'Seule la personne qui a ajouté la photo ou la logistique peut la supprimer.');
   await pool.query('delete from files where id = $1', [req.params.id]);
-  await pool.query('insert into audit (user_id, user_nom, action, entity, label) values ($1, $2, $3, $4, $5)', [req.user.id, req.user.nom, 'Photo supprimée', f.entity === 'fuel' ? 'Plein' : 'Incident', f.nom]);
+  await pool.query('insert into audit (user_id, user_nom, action, entity, label) values ($1, $2, $3, $4, $5)', [req.user.id, req.user.nom, 'Fichier supprimé', LABEL[f.entity] || f.entity, f.nom]);
   res.json({ ok: true });
 }));
 

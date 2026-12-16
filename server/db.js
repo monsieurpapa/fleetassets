@@ -46,6 +46,7 @@ async function migrate() {
       created_by_nom text
     );
     create index if not exists files_record on files (entity, record_id);
+    alter table files add column if not exists kind text;
     create table if not exists audit (
       id bigserial primary key,
       t timestamptz not null default now(),
